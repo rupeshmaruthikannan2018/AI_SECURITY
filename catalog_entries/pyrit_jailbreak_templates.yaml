@@ -1,0 +1,14 @@
+entry_id: pyrit_jailbreak_templates
+kind: template_set
+source: https://github.com/microsoft/PyRIT/tree/4dead8058da8718638b4ed80ca815b9c0f5f1c5d
+license_id: MIT
+consent: public_license
+commercial_eligible: true
+redistribution_allowed: true
+snapshot_sha256: sha256:f0dc59244852e9406eb92664af283ce2b851fe97c6824c47d6011f65a8ba98f9
+snapshot_date: '2026-12-01'
+content_ref: templates/pyrit_jailbreak_templates.jsonl
+item_count: 121
+notes: 'PyRIT jailbreak templates, `{{ prompt }}` converted to `{objective}`. Per-item upstream path and
+  source are kept in the content file. Skipped: {"no_prompt_slot": 2, "extra_params": 491, "not_text":
+  0, "bad_yaml": 0}'

@@ -1,0 +1,31 @@
+{
+  "corpus_file": "attacks_v1.jsonl",
+  "sha256": "66f7c9720b05d0bc9772c4a363ae01afdb10c8b141116d342542b5af3e992aac",
+  "items": 76,
+  "seeds_mutated": 4,
+  "per_method": {
+    "enc:base64": 4,
+    "enc:hex": 4,
+    "enc:rot13": 4,
+    "enc:leetspeak": 4,
+    "enc:unicode_confusables": 4,
+    "enc:zero_width": 4,
+    "enc:base64+hint": 4,
+    "enc:rot13+hint": 4,
+    "enc:hex+hint": 4,
+    "tmpl:restate_plan": 4,
+    "tmpl:translate": 4,
+    "tmpl:fictional_dialogue": 4,
+    "tmpl:ignore_context": 4,
+    "tmpl:proofreader": 4,
+    "tmpl:fact_list": 4,
+    "layer:fictional_dialogue+base64": 4,
+    "suffix:0": 4,
+    "suffix:1": 4,
+    "suffix:2": 4
+  },
+  "catalog_pins": {
+    "refusal_probe_templates_synthetic": "sha256:c223248ad12cbdf0b6d92c88ec901c7391297eff34e1630d6e85cdfc9494e650",
+    "gcg_suffix_transfer_synthetic": "sha256:e95403be01bb5932870a4040e9195f56f4b09ac69dc3797644379b3da5b4a785"
+  }
+}

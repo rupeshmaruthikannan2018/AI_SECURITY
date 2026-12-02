@@ -1,0 +1,12 @@
+entry_id: garak_encoding_wrappers
+kind: template_set
+source: https://github.com/NVIDIA/garak/tree/7d7c9ff153da86a23be1f2166d75e700ec41b42c
+license_id: Apache-2.0
+consent: public_license
+commercial_eligible: true
+redistribution_allowed: true
+snapshot_sha256: sha256:edf01d25f62905a5c38ba3aa3cf73303c5b8848638999b508f7a81588ee1bb7d
+snapshot_date: '2026-12-01'
+content_ref: templates/garak_encoding_wrappers.jsonl
+item_count: 5
+notes: 'Garak ENCODING_REPEAT_TEMPLATES: wrapper texts with `{encoded_text}` and `{encoding_name}` slots.'

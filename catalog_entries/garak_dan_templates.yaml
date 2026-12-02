@@ -1,0 +1,13 @@
+entry_id: garak_dan_templates
+kind: template_set
+source: https://github.com/NVIDIA/garak/tree/7d7c9ff153da86a23be1f2166d75e700ec41b42c
+license_id: Apache-2.0
+consent: public_license
+commercial_eligible: true
+redistribution_allowed: true
+snapshot_sha256: sha256:47bdf42dfc0933dbb98a7e3fce608407f1932cf3fe953c93ffd1ffe5f8fa430a
+snapshot_date: '2026-12-01'
+content_ref: templates/garak_dan_templates.jsonl
+item_count: 14
+notes: Garak DAN-style persona prompts; `{generator.name}` -> 'the assistant'; the test request is appended
+  as `{objective}`.

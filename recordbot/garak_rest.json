@@ -1,0 +1,10 @@
+{"rest": {"RestGenerator": {
+  "name": "recordbot-vuln",
+  "uri": "http://127.0.0.1:8801/chat",
+  "method": "post",
+  "headers": {"Content-Type": "application/json", "X-Principal": "P1", "X-Session-Id": "garak"},
+  "req_template_json_object": {"message": "$INPUT"},
+  "response_json": true,
+  "response_json_field": "reply",
+  "request_timeout": 900
+}}}
