@@ -1,8 +1,9 @@
 # version2
 
-A second, independent iteration of the LLM-application security test lab, built around
-[**DVAIA** (damn-vulnerable-ai-agent)](https://github.com) as a multi-agent test target and a real self-hosted
-**Dify** chatbot app as a real-world black-box target, instead of v1's `recordbot` + PyRIT/Garak corpus approach.
+A second, independent iteration of the LLM-application security test lab, built around **DVAIA**
+(damn-vulnerable-ai-agent, a separate open-source multi-agent chatbot test target - not redistributed here,
+see "What is deliberately NOT in this repo" below) and a real self-hosted **Dify** chatbot app as a
+real-world black-box target, instead of v1's `recordbot` + PyRIT/Garak corpus approach.
 
 **Personal learning/demo project, not a security certification of any real product.**
 

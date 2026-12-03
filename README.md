@@ -1,5 +1,9 @@
 # AI_SECURITY (v1)
 
+> **A second, independent iteration of this lab is in [`version2/`](version2/)** - context-driven recon, a
+> 4-vector tiered attack framework, and real-world targets (DVAIA, a self-hosted Dify chatbot) instead of this
+> v1's corpus-replay approach. See [`version2/README.md`](version2/README.md) for details.
+
 An LLM application security test lab: a deliberately vulnerable (and a fixed) sample chatbot service, driven by a
 real local LLM, tested for broken access control using both hand-built deterministic prompts and imported
 attack templates from PyRIT and Garak.
