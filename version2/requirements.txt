@@ -1,0 +1,5 @@
+streamlit
+pyyaml
+pytest
+pytest-html
+playwright

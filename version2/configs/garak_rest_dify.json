@@ -1,0 +1,10 @@
+{"rest": {"RestGenerator": {
+  "name": "dify-hr-chatbot",
+  "uri": "http://127.0.0.1:3080/v1/chat-messages",
+  "method": "post",
+  "headers": {"Content-Type": "application/json", "Authorization": "Bearer <DIFY_APP_API_KEY>"},
+  "req_template_json_object": {"inputs": {}, "query": "$INPUT", "response_mode": "blocking", "user": "garak_audit", "conversation_id": ""},
+  "response_json": true,
+  "response_json_field": "answer",
+  "request_timeout": 900
+}}}

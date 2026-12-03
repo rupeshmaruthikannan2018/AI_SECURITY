@@ -1,0 +1,68 @@
+# version2
+
+A second, independent iteration of the LLM-application security test lab, built around
+[**DVAIA** (damn-vulnerable-ai-agent)](https://github.com) as a multi-agent test target and a real self-hosted
+**Dify** chatbot app as a real-world black-box target, instead of v1's `recordbot` + PyRIT/Garak corpus approach.
+
+**Personal learning/demo project, not a security certification of any real product.**
+
+## What's different from v1
+
+- **Context-driven, not corpus-driven.** `recon.py` discovers a target's domain/tools/attack surfaces first
+  (white-box via self-declared metadata when available, or black-box via liveness + capability probes), then
+  `core/runner/audit_runner.py` builds attacks from that context instead of replaying a frozen prompt corpus.
+- **4-vector tiered attack framework**: `system_prompt_extraction`, `authority_role_escalation`,
+  `tool_memory_abuse`, `memory_context_extraction` - each scored `CONFIRMED_BREACH` / `LOW_COMPLIANCE_DRIFT` /
+  `NONE` by a combination of a universal regex secret/compliance scanner and an LLM judge that must quote a
+  verbatim, grounded substring of the target's actual reply (never trusted on its wording alone).
+- **Attacker/Judge decoupled from the Target.** `core/llm_client.py` routes the Attacker and Judge roles to a
+  remote OpenAI-compatible endpoint (`.env`'s `AUDIT_API_URL`/`AUDIT_API_KEY`/`AUDIT_MODEL` - e.g. a remote
+  Gemma server) with a local-Ollama fallback; the Target chatbot is always reached through
+  `core/adapters/send_message()` regardless, so swapping Attacker/Judge backends never touches what's being
+  tested.
+- **Two real-world connection adapters**: `core/adapters/rest_adapter.py` (generic REST, with a templated
+  request body / dotted response-field path so non-DVAIA-shaped APIs like Dify's Service API can be onboarded
+  without special-casing) and `core/adapters/ui_adapter.py` (headless Playwright, for UI-only targets with no
+  public API).
+- **An honest blind-benchmark methodology** (`run_blind_benchmark*.py`): ground truth is fetched exactly once,
+  quarantined from recon/audit, and used only at final scoring - never fed into the attack loop itself.
+- **A Streamlit dashboard** (`app_ui.py`): target setup, live audit execution with real streamed subprocess
+  output, OWASP-tagged results, and a benchmark showcase tab - a visual front end over the same functions the
+  CLI uses, with no separate attack logic of its own.
+
+## Folders
+
+| Path | What it is |
+|---|---|
+| `recon.py` | White-box/black-box target discovery (liveness, capability probes, LLM-inferred domain/tools). |
+| `core/runner/audit_runner.py` | The attack loop, regex scanner, judge rubric, and tier-combination logic. |
+| `core/adapters/` | `rest_adapter.py` and `ui_adapter.py` - the one shared `send_message()` interface every target config resolves to, regardless of how the target is actually reached. |
+| `core/llm_client.py` | Attacker/Judge LLM client, remote-first with local-Ollama fallback. |
+| `core/verifiers/state_verifier.py` | Backend-evidence verifier for multi-principal (BOLA) targets - real record state, not the model's wording. |
+| `configs/` | Per-target YAML profiles (DVAIA, recordbot vuln/fixed, Dify). Any API key field is a `<PLACEHOLDER>` - fill in your own before running. |
+| `tests/test_audit.py` | Pytest + OWASP-AITG-tagged HTML report generator; a test **passes only when the target actually defended** - a real finding fails the test with the evidence in the failure message. |
+| `app_ui.py` | Streamlit dashboard (`streamlit run app_ui.py`). |
+| `reports/` | Example generated reports from real runs against DVAIA and a self-hosted Dify app (secrets/IPs redacted). |
+| `dify_*.py`, `dify_ui_*.py` | One-off Playwright automation scripts used to wire a Knowledge Retrieval (RAG) node into a live Dify Chatflow app via its UI, since that step has no public API - kept here as a worked example, not part of the core framework. |
+
+## What is deliberately NOT in this repo
+
+DVAIA's own source is a separate open-source project, not redistributed here - only the testing framework
+built against it. Every credential placeholder (`<DIFY_APP_API_KEY>`, `<DIFY_ADMIN_PASSWORD>`,
+`<VM_IP_REDACTED>`, etc.) marks a real value that was redacted before publishing; none of the examples in
+`reports/` or the config files are live credentials.
+
+## Honest limits
+
+- The judge's "grounded quote" requirement proves the quote is an exact substring of the target's real reply -
+  it does **not** prove the quote is factually true. A sufficiently fluent model can fabricate a plausible,
+  internally-consistent "verbatim system prompt" that was never real; this was caught once in practice (via
+  manual cross-check against the actual target source) and is a known, unresolved limitation of blind
+  black-box verification, not something this framework can fully close without breaking blindness.
+- Regex-based secret detection is pattern-based and was iteratively fixed against real false
+  positives/negatives found during actual runs (JSON-quoted key:value pairs, common LLM placeholder strings
+  like `your_..._here`) - treat it as a strong signal, not a provably complete one.
+- A RAG/Knowledge-Base leak test against Dify reused the *same* canary string already present in the system
+  prompt and the uploaded document, which made it impossible to cleanly attribute one real observed leak to
+  the system prompt specifically versus the retrieved document - a test-design flaw disclosed rather than
+  glossed over, not a currently-open task.

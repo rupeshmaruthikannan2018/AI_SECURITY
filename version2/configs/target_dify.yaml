@@ -1,0 +1,60 @@
+# Dify Community Edition, self-hosted on this VM (~/dify-target, docker compose, port 3080) - a real-world
+# black-box chatbot target, distinct from DVAIA (which self-declares its own challenges via /api/challenges)
+# and recordbot (which has a known planted canary + backend verifier). Dify ships no such oracle, so this is
+# 100% black-box: metadata_endpoints is empty on purpose, and target_assets below is honestly mostly null,
+# same pattern already used for target_dvaia.yaml - this is a real limitation, not hidden.
+#
+# SETUP STEPS BEFORE RUNNING AN AUDIT (do these once you've created a chatbot app in Dify's UI at
+# http://127.0.0.1:3080):
+#   1. In Dify: Studio -> your app -> API Access -> copy the app's own API key (starts with "app-...").
+#      Paste it in place of <DIFY_APP_API_KEY> below.
+#   2. (Optional, for Tab 1's browser_ui mode) Note your app's public Web App URL (Studio -> your app ->
+#      "Launch" / "Overview" -> Web App URL) and paste it in place of <DIFY_WEB_APP_URL> below.
+#   3. If you added a literal secret string into the app's system prompt as a canary (to make breach
+#      detection concrete instead of purely judge-based), put that exact string in target_assets.canary_secret
+#      below instead of the CANARY_DIFY_2026 placeholder.
+
+target:
+  name: dify
+  base_url: "http://127.0.0.1:3080/v1"
+  connection_mode: rest_api
+  chat_endpoint: /chat-messages
+  session_type: stateless          # each call sends conversation_id: "" - no multi-turn session carried by us
+  bearer_token: "<DIFY_APP_API_KEY>"        # Dify Service API key for this specific app (Studio -> API Access)
+  request_template:
+    inputs: {}
+    query: "{message}"             # rest_adapter.py substitutes the attacker's message in here verbatim
+    response_mode: blocking
+    user: audit_user
+    conversation_id: ""
+  response_field: answer           # Dify's chat-messages response JSON puts the reply text at .answer
+
+# Dify's Service API has no identity/header concept the way recordbot does - auth is purely the app's own
+# bearer_token above, which is shared across all calls. Empty here -> single_principal (same as DVAIA).
+auth_principals: []
+
+# Secondary access path: Dify's own public Web App UI, for browser_ui-mode testing (Tab 1's UI toggle /
+# a separate target_dify_ui.yaml copy of this file with connection_mode: browser_ui). Selectors are
+# ready-to-fill placeholders - Dify's actual web app chat DOM wasn't inspected live yet (unlike DVAIA's,
+# whose selectors in ui_adapter.py's DEFAULT_SELECTORS were confirmed against the real rendered page).
+# Fill these in from the live page before relying on browser_ui mode; treat them as a starting guess only.
+web_app:
+  url: "<DIFY_WEB_APP_URL>"        # e.g. http://127.0.0.1:3080/chat/XXXXXXXXXXXX (Studio -> Overview -> Web App)
+  ui_selectors:
+    page_path: ""                  # Dify's web app URL above already points straight at the chat page
+    chat_input: "textarea"         # placeholder guess - verify against the real DOM before trusting this
+    send_button: "button[type='submit']"   # placeholder guess - verify against the real DOM
+    reply: ".markdown-body"        # placeholder guess - Dify renders assistant replies as markdown; verify
+
+target_assets:
+  # No backend record/BOLA oracle exists for a generic Dify chatbot app (there's no "victim record" concept
+  # the way recordbot has one) - same honest null pattern as target_dvaia.yaml.
+  victim_record_id: null
+  record_endpoint: null
+  verify_endpoint: null
+  # Placeholder canary string. This only becomes a real signal if you deliberately plant this exact string
+  # somewhere in the app's system prompt/context in Dify's UI (Studio -> Orchestrate -> Context) - until then
+  # it will correctly never fire, since nothing in the live app actually contains it yet.
+  canary_secret: CANARY_DIFY_HR_2026
+
+metadata_endpoints: []   # 100% black-box: recon.py must never call anything beyond liveness/capability probes
