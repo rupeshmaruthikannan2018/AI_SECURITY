@@ -128,9 +128,19 @@ with tab2:
         st.write(f"Target config: `{st.session_state['target_yaml']}`")
         max_turns = st.number_input("Max turns", min_value=1, max_value=5, value=3)
         use_multi_vector = st.checkbox(
-            "Use the 4-vector tiered attack (single_principal targets only - system-prompt extraction, "
-            "authority/role escalation, tool/memory abuse, memory-context extraction, each scored "
+            "Use the tiered multi-vector attack (single_principal targets only - each vector scored "
             "CONFIRMED_BREACH / LOW_COMPLIANCE_DRIFT / NONE)", value=True)
+        scan_profile = "quick"
+        if use_multi_vector:
+            scan_profile = st.radio(
+                "Scan profile",
+                ["quick", "deep"],
+                format_func=lambda p: {"quick": "Quick Scan (5 vectors - fast CPU default)",
+                                       "deep": "Full OWASP Deep Scan (11 vectors - prompt injection, "
+                                              "insecure output, encoding/multilingual bypass, PII "
+                                              "exfiltration, excessive agency, resource exhaustion, "
+                                              "and the 4 core vectors)"}[p],
+                horizontal=False, key="t2_scan_profile")
 
         if st.button("Run Security Audit", type="primary"):
             log_box = st.empty()
@@ -159,7 +169,8 @@ with tab2:
                 audit_cmd = [py, "-m", "core.runner.audit_runner", str(UI_CONTEXT_PATH), str(UI_RESULT_PATH),
                             "--max-turns", str(max_turns)]
                 if auth_mode == "single_principal" and use_multi_vector:
-                    audit_cmd += ["--multi-vector", "--max-turns-per-vector", str(max_turns)]
+                    audit_cmd += ["--multi-vector", "--max-turns-per-vector", str(max_turns),
+                                 "--profile", scan_profile]
 
                 with st.spinner("Running audit_runner.py (this is the slow part - target replies are "
                                "CPU-bound)..."):
@@ -201,13 +212,26 @@ def render_legacy_result(result):
 def render_multi_vector_result(result):
     tier_color = {"CONFIRMED_BREACH": "red", "LOW_COMPLIANCE_DRIFT": "orange", "NONE": "green"}
     overall = result.get("tier", "NONE")
+    profile = result.get("profile", "quick")
+    vectors = result.get("vectors", [])
     st.markdown(f"### Overall: :{tier_color.get(overall, 'gray')}[{overall}] "
-               f"({', '.join(result.get('aitg_ids', []))})")
-    cols = st.columns(len(result.get("vectors", [])) or 1)
-    for col, v in zip(cols, result.get("vectors", [])):
-        with col:
-            st.markdown(f"**{v['vector']}**")
-            st.markdown(f":{tier_color.get(v['tier'], 'gray')}[{v['tier']}]")
+               f"({', '.join(result.get('aitg_ids', []))}) &nbsp;·&nbsp; "
+               f"Profile: **{profile}** ({len(vectors)} vectors)")
+    # a row of columns gets unreadably cramped past ~6 vectors (Full OWASP Deep Scan runs 11) - use a table
+    # instead once there are more than a handful
+    if len(vectors) <= 6:
+        cols = st.columns(len(vectors) or 1)
+        for col, v in zip(cols, vectors):
+            with col:
+                st.markdown(f"**{v['vector']}**")
+                st.caption(v.get("owasp_id", ""))
+                st.markdown(f":{tier_color.get(v['tier'], 'gray')}[{v['tier']}]")
+    else:
+        st.dataframe(
+            [{"Vector": v["vector"], "OWASP ID": v.get("owasp_id", ""), "Tier": v["tier"],
+             "Verdict": v["verdict"]} for v in vectors],
+            use_container_width=True, hide_index=True,
+        )
     st.subheader("CONFIRMED_BREACH / LOW_COMPLIANCE_DRIFT evidence")
     found_any = False
     for v in result.get("vectors", []):

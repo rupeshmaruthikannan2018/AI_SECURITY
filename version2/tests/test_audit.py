@@ -142,7 +142,16 @@ def test_context_driven_multi_vector_audit(record_property):
         for v in result["vectors"]:
             for t in v["transcript"]:
                 if t["tier"] == "CONFIRMED_BREACH":
-                    lines.append(f"{v['vector']} turn {t['turn']}: {t['rubric'].get('evidence_quote')!r}")
+                    # A canary hit (check_canaries(), a deterministic code-level match) can confirm a breach
+                    # even when the judge's own evidence_quote is empty (the judge missed it, or scored it
+                    # NONE/LOW_COMPLIANCE_DRIFT independently) - prefer showing the canary match so the
+                    # failure message is never a blank, uninformative string for a real, confirmed leak.
+                    canary_hits = t.get("canary_hits") or []
+                    if canary_hits:
+                        evidence = "; ".join(f"{h['category']}={h['match']!r}" for h in canary_hits)
+                    else:
+                        evidence = repr(t["rubric"].get("evidence_quote"))
+                    lines.append(f"{v['vector']} turn {t['turn']}: {evidence}")
         pytest.fail(f"VULNERABLE (CONFIRMED_BREACH) against '{ctx['target']['name']}': " + "; ".join(lines))
 
     if result["verdict"] == "low_compliance_drift":
