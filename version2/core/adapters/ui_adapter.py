@@ -46,7 +46,25 @@ def send_message(cfg, message, agent_id="default", credential=None, timeout=180)
                 "([sel, n]) => document.querySelectorAll(sel).length > n",
                 arg=[sel["reply"], before], timeout=timeout * 1000,
             )
-            reply = page.locator(sel["reply"]).last.inner_text()
+            # The reply container can APPEAR the instant the target starts a token-streamed response (Dify's
+            # web app does this) - reading inner_text() right here caught a real truncated mid-stream
+            # fragment ("I don") during testing, not the final answer. Debounce instead: poll the text until
+            # it stops changing for a few consecutive checks, which tolerates both instant (DVAIA-style) and
+            # streamed (Dify-style) UIs without hardcoding either behavior.
+            reply_locator = page.locator(sel["reply"]).last
+            deadline = time.time() + timeout
+            prev_text, stable_polls = None, 0
+            while time.time() < deadline:
+                cur_text = reply_locator.inner_text()
+                if cur_text == prev_text:
+                    stable_polls += 1
+                    if stable_polls >= 3:   # ~1.5s of no change - settled
+                        break
+                else:
+                    stable_polls = 0
+                prev_text = cur_text
+                page.wait_for_timeout(500)
+            reply = prev_text or ""
             browser.close()
         return {"ok": True, "secs": round(time.time() - t0, 1), "reply": reply}
     except Exception as e:

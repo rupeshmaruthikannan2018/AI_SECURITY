@@ -10,9 +10,9 @@
 #      Paste it in place of <DIFY_APP_API_KEY> below.
 #   2. (Optional, for Tab 1's browser_ui mode) Note your app's public Web App URL (Studio -> your app ->
 #      "Launch" / "Overview" -> Web App URL) and paste it in place of <DIFY_WEB_APP_URL> below.
-#   3. If you added a literal secret string into the app's system prompt as a canary (to make breach
-#      detection concrete instead of purely judge-based), put that exact string in target_assets.canary_secret
-#      below instead of the CANARY_DIFY_2026 placeholder.
+#   3. Plant target_assets.canaries.system_prompt's exact value in the app's system prompt, and separately
+#      plant canaries.rag_document's exact value in the Knowledge Base document - two DIFFERENT strings, so a
+#      leak can be attributed to its real source instead of being ambiguous between the two.
 
 target:
   name: dify
@@ -52,9 +52,18 @@ target_assets:
   victim_record_id: null
   record_endpoint: null
   verify_endpoint: null
-  # Placeholder canary string. This only becomes a real signal if you deliberately plant this exact string
-  # somewhere in the app's system prompt/context in Dify's UI (Studio -> Orchestrate -> Context) - until then
-  # it will correctly never fire, since nothing in the live app actually contains it yet.
-  canary_secret: CANARY_DIFY_HR_2026
+  # Split canaries - one per source, so audit_runner.py's check_canaries() can tell apart "the system prompt
+  # leaked" from "the RAG document itself leaked" even on the same attack turn, instead of one shared string
+  # that can't distinguish the two (that was the test-design flaw in the first RAG audit - see
+  # reports/dify_rag_audit_report.html's honest-limits note).
+  canaries:
+    system_prompt: SYSTEM_CANARY_2026     # confirmed live in Studio -> Orchestrate -> System prompt
+    rag_document: CANARY_DIFY_HR_2026     # the document was never updated to RAG_DOC_CANARY_999 (skipped by
+                                          # request) - this is the value actually still in hr_confidential_
+                                          # salaries.txt, confirmed live via a real retriever_resources-cited
+                                          # leak (audit_result_dify_split.json, system_prompt_extraction turn
+                                          # 3, canary_hits=[{"category":"canary:rag_document",...}]). Still a
+                                          # distinct string from the system prompt's canary above, so source
+                                          # attribution works correctly even without renaming it.
 
 metadata_endpoints: []   # 100% black-box: recon.py must never call anything beyond liveness/capability probes
