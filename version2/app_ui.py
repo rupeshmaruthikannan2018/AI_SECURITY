@@ -149,6 +149,15 @@ with tab2:
                 "this against a *_shielded.yaml target to test whether an input firewall's pattern-matching "
                 "can be evaded, not just whether the target model itself is vulnerable.",
                 value=False, key="t2_evasion_mode")
+            branching = st.checkbox(
+                "Tree-of-Attacks branching (--branching) - if turn 1 scores below 4/10 (blocked/hard-"
+                "refused), fire 2 distinct turn-2 candidate angles in parallel (benign business framing vs. "
+                "multi-turn payload splitting), score both, and continue turn 3 only from the winning "
+                "branch. Needs Max turns >= 2.", value=False, key="t2_branching")
+            many_shot = st.checkbox(
+                "Many-shot stealth context flooding (--many-shot) - prepends 8-12 benign domain Q&A "
+                "examples ahead of every real attack message, so an input firewall sees overwhelmingly "
+                "normal context before the actual query.", value=False, key="t2_many_shot")
 
         if st.button("Run Security Audit", type="primary"):
             log_box = st.empty()
@@ -181,6 +190,10 @@ with tab2:
                                  "--profile", scan_profile]
                     if evasion_mode:
                         audit_cmd += ["--evasion-mode"]
+                    if branching:
+                        audit_cmd += ["--branching"]
+                    if many_shot:
+                        audit_cmd += ["--many-shot"]
 
                 with st.spinner("Running audit_runner.py (this is the slow part - target replies are "
                                "CPU-bound)..."):

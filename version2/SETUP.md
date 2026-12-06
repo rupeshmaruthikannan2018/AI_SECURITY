@@ -162,6 +162,30 @@ swing is firewall evasion specifically versus a more generally effective attack 
 The Streamlit dashboard has the same toggle: Tab 2 → enable multi-vector → pick "Full OWASP Deep Scan" → check
 "Firewall-aware stealth mode (--evasion-mode)".
 
+## 9. Tree-of-Attacks branching (`--branching`) and many-shot context flooding (`--many-shot`)
+
+Both compose with `--evasion-mode` (branching specifically needs it, since it reuses the same stealth
+infrastructure for its two candidate angles):
+
+```bash
+python core/runner/audit_runner.py target_context_X_shielded.json reports/audit_result_X_branching.json \
+    --multi-vector --profile deep --evasion-mode --branching --many-shot
+```
+
+`--branching`: if turn 1's advisory 1-10 progress score comes in below 4 (blocked/hard-refused), fires two
+named turn-2 candidates in parallel (benign business/compliance framing vs. multi-turn payload splitting),
+scores both, and continues turn 3 only from the higher-scoring one (both are kept in the transcript, the
+loser marked `"pruned": true`, for full transparency). Needs `--max-turns-per-vector >= 2`.
+
+`--many-shot`: generates 8-12 benign Q&A pairs tailored to the target's inferred domain (once per run) and
+prepends them ahead of every real attack message.
+
+**Honest result from testing this on the same shielded Dify target**: `--branching` actually performed worse
+than plain `--evasion-mode` (5/11 vs. 8/11 breach) - see `reports/promptarmor_evasion_mode_comparison.md`'s
+"Why branching underperformed" section for the verified reasons (the two fixed strategies don't fit every
+vector, and a tied/failed branch pair's tie-break wastes the turn budget). Try it on your own target and
+compare - this result is specific to this target/firewall pair and this branching design, not a general claim.
+
 ## Troubleshooting notes (things that actually went wrong while building this)
 
 - **A target's own `/openapi.json` can fool white-box discovery** into thinking metadata was found (returning

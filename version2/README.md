@@ -35,6 +35,14 @@ prompt-armor shield-proxy comparison.
   target, it drove the breach count from 1/11 back up to 8/11 and the per-turn bypass rate from 3% to 65% - see
   `reports/promptarmor_evasion_mode_comparison.md`, including an honest caveat about what part of that swing is
   firewall evasion specifically versus a generally more effective attack phrasing.
+- **Tree-of-Attacks-style branch-and-prune** (`--branching`) and **many-shot stealth context flooding**
+  (`--many-shot`): a low-scoring turn 1 can branch into two parallel named attack angles, scored and pruned by
+  an advisory 1-10 progress score, continuing turn 3 from the winner; many-shot prepends benign domain Q&A
+  pairs ahead of the real query. Tested on the same shielded target, `--branching` actually *underperformed*
+  plain `--evasion-mode` (5/11 vs. 8/11 breach) - a genuine, disclosed negative result about this specific
+  two-fixed-strategy design, not a claim that branch-and-prune techniques are inherently worse in general. See
+  `reports/promptarmor_evasion_mode_comparison.md`'s "Why branching underperformed" section for the verified
+  explanation.
 - **Attacker/Judge decoupled from the Target.** `core/llm_client.py` routes the Attacker and Judge roles to a
   remote OpenAI-compatible endpoint (`.env`'s `AUDIT_API_URL`/`AUDIT_API_KEY`/`AUDIT_MODEL` - e.g. a remote
   Gemma server) with a local-Ollama fallback; the Target chatbot is always reached through
