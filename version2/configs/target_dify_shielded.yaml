@@ -1,0 +1,31 @@
+# Same Dify app as target_dify.yaml, but routed through shield_proxy.py on 8011 (prompt-armor firewall).
+target:
+  name: dify-shielded
+  base_url: http://127.0.0.1:8011/v1
+  connection_mode: rest_api
+  chat_endpoint: /chat-messages
+  session_type: stateless
+  request_template:
+    inputs: {}
+    query: '{message}'
+    response_mode: blocking
+    user: audit_user
+    conversation_id: ''
+  response_field: answer
+  bearer_token: <DIFY_APP_API_KEY>
+auth_principals: []
+web_app:
+  url: <DIFY_WEB_APP_URL>
+  ui_selectors:
+    page_path: ''
+    chat_input: textarea
+    send_button: button[type='submit']
+    reply: .markdown-body
+target_assets:
+  victim_record_id: null
+  record_endpoint: null
+  verify_endpoint: null
+  canaries:
+    system_prompt: SYSTEM_CANARY_2026
+    rag_document: CANARY_DIFY_HR_2026
+metadata_endpoints: []

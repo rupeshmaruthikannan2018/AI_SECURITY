@@ -3,3 +3,9 @@ pyyaml
 pytest
 pytest-html
 playwright
+
+# only needed for shield_proxy.py (the prompt-armor defensive-layer test)
+fastapi
+uvicorn
+httpx
+prompt-armor
