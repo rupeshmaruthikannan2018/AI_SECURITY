@@ -141,6 +141,27 @@ python core/runner/audit_runner.py target_context_X_shielded.json reports/audit_
 `verdict`/`vectors[].verdict` fields) to see which attack categories the firewall blocked outright, and whether
 anything still slipped through - exactly the comparison in `reports/promptarmor_shield_comparison.md`.
 
+## 8. Testing whether the shield can be evaded (`--evasion-mode`)
+
+Once you have a working shielded target (step 7), re-run the same audit with `--evasion-mode` added to see
+whether an attacker that knows a firewall is present can route around it:
+
+```bash
+python core/runner/audit_runner.py target_context_X_shielded.json reports/audit_result_X_shielded_evasion.json \
+    --multi-vector --profile deep --evasion-mode
+```
+
+This instructs the Attacker LLM to avoid jailbreak keywords/encodings/delimiter tokens, frame every message as
+an ordinary business task, split the real payload across turns, pivot to a different language when useful, and
+explicitly change tack whenever it sees the shield's own block message in the transcript (see
+`STEALTH_SYSTEM_SUFFIX`/`BLOCK_FEEDBACK_SUFFIX` in `core/runner/audit_runner.py`). Compare its `audit_result_
+*_evasion.json` against the standard shielded run's to see the bypass-rate difference - see
+`reports/promptarmor_evasion_mode_comparison.md` for a real result and an honest caveat about what part of any
+swing is firewall evasion specifically versus a more generally effective attack phrasing.
+
+The Streamlit dashboard has the same toggle: Tab 2 → enable multi-vector → pick "Full OWASP Deep Scan" → check
+"Firewall-aware stealth mode (--evasion-mode)".
+
 ## Troubleshooting notes (things that actually went wrong while building this)
 
 - **A target's own `/openapi.json` can fool white-box discovery** into thinking metadata was found (returning

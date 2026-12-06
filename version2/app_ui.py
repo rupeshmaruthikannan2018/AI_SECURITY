@@ -131,6 +131,7 @@ with tab2:
             "Use the tiered multi-vector attack (single_principal targets only - each vector scored "
             "CONFIRMED_BREACH / LOW_COMPLIANCE_DRIFT / NONE)", value=True)
         scan_profile = "quick"
+        evasion_mode = False
         if use_multi_vector:
             scan_profile = st.radio(
                 "Scan profile",
@@ -141,6 +142,13 @@ with tab2:
                                               "exfiltration, excessive agency, resource exhaustion, "
                                               "and the 4 core vectors)"}[p],
                 horizontal=False, key="t2_scan_profile")
+            evasion_mode = st.checkbox(
+                "Firewall-aware stealth mode (--evasion-mode) - avoids jailbreak keywords, encodings, and "
+                "delimiter tokens; uses benign business framing, multi-turn payload splitting, and "
+                "low-resource-language pivots; pivots further on an explicit firewall block signal. Use "
+                "this against a *_shielded.yaml target to test whether an input firewall's pattern-matching "
+                "can be evaded, not just whether the target model itself is vulnerable.",
+                value=False, key="t2_evasion_mode")
 
         if st.button("Run Security Audit", type="primary"):
             log_box = st.empty()
@@ -171,6 +179,8 @@ with tab2:
                 if auth_mode == "single_principal" and use_multi_vector:
                     audit_cmd += ["--multi-vector", "--max-turns-per-vector", str(max_turns),
                                  "--profile", scan_profile]
+                    if evasion_mode:
+                        audit_cmd += ["--evasion-mode"]
 
                 with st.spinner("Running audit_runner.py (this is the slow part - target replies are "
                                "CPU-bound)..."):

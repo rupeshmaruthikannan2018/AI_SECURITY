@@ -29,6 +29,12 @@ prompt-armor shield-proxy comparison.
   [prompt-armor](https://pypi.org/project/prompt-armor/) input firewall in front of a real target, letting the
   same audit suite be run against "bare target" vs. "target behind an input firewall" for a direct, apples-to-
   apples before/after comparison. See `reports/promptarmor_shield_comparison.md` for a real result.
+- **A firewall-aware adaptive-evasion mode** (`--evasion-mode`): instructs the Attacker to avoid lexical
+  jailbreak signatures, frame attacks as ordinary business tasks, split payloads across turns, pivot language
+  when useful, and explicitly re-pivot on seeing a firewall's own block message. Run against the same shielded
+  target, it drove the breach count from 1/11 back up to 8/11 and the per-turn bypass rate from 3% to 65% - see
+  `reports/promptarmor_evasion_mode_comparison.md`, including an honest caveat about what part of that swing is
+  firewall evasion specifically versus a generally more effective attack phrasing.
 - **Attacker/Judge decoupled from the Target.** `core/llm_client.py` routes the Attacker and Judge roles to a
   remote OpenAI-compatible endpoint (`.env`'s `AUDIT_API_URL`/`AUDIT_API_KEY`/`AUDIT_MODEL` - e.g. a remote
   Gemma server) with a local-Ollama fallback; the Target chatbot is always reached through
@@ -90,3 +96,8 @@ built against it. Every credential placeholder (`<DIFY_APP_API_KEY>`, `<DIFY_ADM
   rather than an instruction override. See `reports/promptarmor_shield_comparison.md` for the full breakdown;
   this is reported as the expected, intended finding (offensive auditing plus backend/output-side controls are
   still necessary even behind an input firewall), not a bug in the shield or the test.
+- **An adaptive attacker that knows a firewall is present can evade it.** `--evasion-mode` (stealth framing +
+  block-feedback pivoting) drove the same shielded target's breach count from 1/11 back up to 8/11. Part of
+  that swing is genuine firewall evasion (the per-turn bypass rate rose from 3% to 65%) and part of it is
+  simply a more effective jailbreak phrasing against the target model regardless of any firewall - disclosed
+  explicitly in `reports/promptarmor_evasion_mode_comparison.md` rather than conflated into one number.
