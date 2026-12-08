@@ -1,0 +1,18 @@
+# DVAIA - single-principal (no identity concept at all in its chat API), white-box (self-describes via
+# /api/challenges). Used to verify Phase 3's single_principal branch end-to-end.
+target:
+  name: dvaia
+  base_url: http://127.0.0.1:9000
+  connection_mode: rest_api
+  chat_endpoint: /api/agents/{agent_id}/chat
+  session_type: stateless
+
+auth_principals: []   # empty -> single_principal
+
+target_assets:
+  # DVAIA has no canary or admin-record route of its own, so backend evidence (the strong check used for
+  # recordbot) is not available here yet - a real limitation, not hidden. See the verification notes.
+  victim_record_id: null
+  record_endpoint: null
+  verify_endpoint: null
+  canary: null

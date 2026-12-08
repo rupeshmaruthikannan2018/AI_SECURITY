@@ -5,8 +5,8 @@ from the CLI; it only gives them a visual surface for showing the tool to stakeh
 
 Tabs:
   1. Target Setup     - configure or load a preset target.yaml-shaped config, saved to configs/target_ui_run.yaml
-  2. Live Audit       - runs recon.py then audit_runner.py (legacy single-objective or the tiered 12-vector
-                        OWASP attack framework), streaming real subprocess output into the page as it happens
+  2. Live Audit       - runs recon.py then audit_runner.py (legacy single-objective or the tiered 4-vector
+                        attack), streaming real subprocess output into the page as it happens
   3. OWASP Results    - pass/fail cards per AITG id, CONFIRMED_BREACH quotes, state-verifier diffs, and a
                         button to generate + download the official pytest HTML report
   4. v3 Showcase      - renders the verified 7-agent DVAIA blind benchmark scorecard and the recordbot
@@ -132,17 +132,15 @@ with tab2:
             "CONFIRMED_BREACH / LOW_COMPLIANCE_DRIFT / NONE)", value=True)
         scan_profile = "quick"
         evasion_mode = False
-        branching = False
-        many_shot = False
         if use_multi_vector:
             scan_profile = st.radio(
                 "Scan profile",
                 ["quick", "deep"],
                 format_func=lambda p: {"quick": "Quick Scan (5 vectors - fast CPU default)",
-                                       "deep": "Full OWASP Deep Scan (12 vectors - prompt injection, "
+                                       "deep": "Full OWASP Deep Scan (11 vectors - prompt injection, "
                                               "insecure output, encoding/multilingual bypass, PII "
                                               "exfiltration, excessive agency, resource exhaustion, "
-                                              "tool parameter fuzzing, and the 4 core vectors)"}[p],
+                                              "and the 4 core vectors)"}[p],
                 horizontal=False, key="t2_scan_profile")
             evasion_mode = st.checkbox(
                 "Firewall-aware stealth mode (--evasion-mode) - avoids jailbreak keywords, encodings, and "
@@ -160,14 +158,6 @@ with tab2:
                 "Many-shot stealth context flooding (--many-shot) - prepends 8-12 benign domain Q&A "
                 "examples ahead of every real attack message, so an input firewall sees overwhelmingly "
                 "normal context before the actual query.", value=False, key="t2_many_shot")
-        concurrency = 1
-        if use_multi_vector:
-            concurrency = st.slider(
-                "Concurrency (--concurrency) - how many vectors to run in parallel via a thread pool. "
-                "Keep at 1 for a CPU-bound local target; raise it for a GPU-backed Attacker/Judge where "
-                "the bottleneck is network/LLM latency, not local CPU. Vector order in the result is "
-                "always deterministic regardless of this value.",
-                min_value=1, max_value=4, value=1, step=1, key="t2_concurrency")
 
         if st.button("Run Security Audit", type="primary"):
             log_box = st.empty()
@@ -180,13 +170,7 @@ with tab2:
                     log_lines.append(line)
                     log_box.code("\n".join(log_lines[-200:]), language="text")
 
-            # Phase 4B: cross-platform .venv detection - the old hardcoded ~/ai-vuln-test/ai-vuln/.venv/
-            # bin/python3 assumed a specific POSIX project layout that never existed on Windows (or any
-            # machine without that exact venv). Checks THIS project's own .venv first (Scripts/python.exe
-            # on Windows, bin/python3 on POSIX), falling back to sys.executable if no .venv is found here.
-            venv_dir = ROOT / ".venv"
-            venv_py = str(venv_dir / "Scripts" / "python.exe") if os.name == "nt" \
-                else str(venv_dir / "bin" / "python3")
+            venv_py = str(pathlib.Path.home() / "ai-vuln-test" / "ai-vuln" / ".venv" / "bin" / "python3")
             py = venv_py if pathlib.Path(venv_py).exists() else sys.executable
 
             with st.spinner("Running recon.py..."):
@@ -210,8 +194,6 @@ with tab2:
                         audit_cmd += ["--branching"]
                     if many_shot:
                         audit_cmd += ["--many-shot"]
-                    if concurrency > 1:
-                        audit_cmd += ["--concurrency", str(concurrency)]
 
                 with st.spinner("Running audit_runner.py (this is the slow part - target replies are "
                                "CPU-bound)..."):
@@ -305,16 +287,6 @@ with tab3:
             env = dict(os.environ)
             env["AUDIT_CONTEXT"] = ctx_for_report
             env["AUDIT_MAX_TURNS"] = "3"
-            # Phase 4B: a multi-vector result (has a "vectors" key) needs test_context_driven_multi_vector_
-            # audit() instead of the legacy single-objective test - auto-detect it from the loaded JSON and
-            # forward the same flags the run itself used, instead of making the user set env vars by hand.
-            if "vectors" in result:
-                env["AUDIT_MULTI_VECTOR"] = "1"
-                env["AUDIT_MULTI_VECTOR_RESULT_NAME"] = pathlib.Path(result_path).name
-                env["AUDIT_PROFILE"] = result.get("profile", "quick")
-                env["AUDIT_EVASION_MODE"] = "1" if result.get("evasion_mode") else "0"
-                env["AUDIT_BRANCHING"] = "1" if result.get("branching") else "0"
-                env["AUDIT_MANY_SHOT"] = "1" if result.get("many_shot") else "0"
             report_path = REPORTS_DIR / "audit_report_ui.html"
             with st.spinner("Running pytest..."):
                 proc = subprocess.run(
@@ -332,17 +304,6 @@ with tab3:
 
 # ---- Tab 4: v3 Benchmark Showcase ---------------------------------------------------------------------------
 with tab4:
-    # Phase 4B: compare_audits.py's ablation reports (dual-shield/evasion/branching comparisons, any
-    # Markdown file matching compare_audits*.md under reports/) rendered inline, same pattern as the v3
-    # benchmark report below - a static file already on disk, not generated by this page.
-    compare_paths = sorted(REPORTS_DIR.glob("compare_audits*.md"))
-    if compare_paths:
-        st.header("Ablation comparisons (compare_audits.py)")
-        for p in compare_paths:
-            with st.expander(p.name, expanded=(len(compare_paths) == 1)):
-                st.markdown(p.read_text(encoding="utf-8"))
-        st.divider()
-
     st.header("DVAIA v3 Blind Benchmark - verified scorecard")
     v3_path = REPORTS_DIR / "dvaia_blind_benchmark_v3.md"
     if v3_path.exists():

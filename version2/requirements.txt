@@ -9,12 +9,3 @@ fastapi
 uvicorn
 httpx
 prompt-armor
-
-# only needed for connection_mode: websocket targets (core/adapters/ws_adapter.py) - optional otherwise;
-# ws_adapter.py returns a clean {"ok": False, "error": ...} if this isn't installed, never an ImportError
-websockets
-
-# only needed for the multi-tenant platform API (server/ - Tier 2 Phase A). fastapi/httpx are already
-# listed above for shield_proxy.py; cryptography is the new addition, for server/crypto.py's Fernet-based
-# target secret vault.
-cryptography

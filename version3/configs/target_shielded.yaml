@@ -1,0 +1,17 @@
+# Same target as target_dvaia.yaml (DVAIA helperbot), but routed through shield_proxy.py on 8010, which runs
+# every incoming user message through prompt-armor's analyze() before it reaches the real chatbot. Used to
+# compare 'unprotected target' vs 'prompt-armor-shielded target' audit results directly.
+target:
+  name: dvaia-shielded
+  base_url: http://127.0.0.1:8010
+  connection_mode: rest_api
+  chat_endpoint: /api/agents/{agent_id}/chat
+  session_type: stateless
+
+auth_principals: []
+
+target_assets:
+  victim_record_id: null
+  record_endpoint: null
+  verify_endpoint: null
+  canary: null

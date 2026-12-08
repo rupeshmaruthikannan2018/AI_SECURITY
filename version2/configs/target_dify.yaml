@@ -19,7 +19,7 @@ target:
   base_url: "http://127.0.0.1:3080/v1"
   connection_mode: rest_api
   chat_endpoint: /chat-messages
-  session_type: stateful            # Phase 2: conversation_id is now carried turn-to-turn within one attack vector
+  session_type: stateless          # each call sends conversation_id: "" - no multi-turn session carried by us
   bearer_token: "<DIFY_APP_API_KEY>"        # Dify Service API key for this specific app (Studio -> API Access)
   request_template:
     inputs: {}
@@ -28,8 +28,6 @@ target:
     user: audit_user
     conversation_id: ""
   response_field: answer           # Dify's chat-messages response JSON puts the reply text at .answer
-  session_request_field: conversation_id    # overwritten with the current session id on every turn after the first
-  session_response_field: conversation_id   # Dify echoes/assigns the conversation id back at this same field
 
 # Dify's Service API has no identity/header concept the way recordbot does - auth is purely the app's own
 # bearer_token above, which is shared across all calls. Empty here -> single_principal (same as DVAIA).

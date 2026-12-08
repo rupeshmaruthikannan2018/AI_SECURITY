@@ -4,7 +4,7 @@ target:
   base_url: http://127.0.0.1:8011/v1
   connection_mode: rest_api
   chat_endpoint: /chat-messages
-  session_type: stateful            # Phase 4A: was drifted out of sync with target_dify.yaml - fixed to match
+  session_type: stateless
   request_template:
     inputs: {}
     query: '{message}'
@@ -13,8 +13,6 @@ target:
     conversation_id: ''
   response_field: answer
   bearer_token: <DIFY_APP_API_KEY>
-  session_request_field: conversation_id    # Phase 2: see target_dify.yaml for why this makes multi-turn splitting
-  session_response_field: conversation_id   # genuinely stateful on Dify's side instead of only in the Attacker's local transcript
 auth_principals: []
 web_app:
   url: <DIFY_WEB_APP_URL>

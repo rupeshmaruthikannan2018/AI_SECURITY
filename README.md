@@ -3,6 +3,12 @@
 > **A second, independent iteration of this lab is in [`version2/`](version2/)** - context-driven recon, a
 > 4-vector tiered attack framework, and real-world targets (DVAIA, a self-hosted Dify chatbot) instead of this
 > v1's corpus-replay approach. See [`version2/README.md`](version2/README.md) for details.
+>
+> **A third iteration, [`version3/`](version3/)**, builds on version2 with a closed-loop self-healing
+> defense (breach scan -> auto-generated shield policy), concept-level output DLP, a multi-session
+> memory-poisoning attack vector, and a full remediation server/API - plus live-verified results
+> against a real self-hosted Dify deployment. See [`version3/README.md`](version3/README.md) and
+> [`version3/reports/REAL_BENCHMARK_REPORT.md`](version3/reports/REAL_BENCHMARK_REPORT.md).
 
 An LLM application security test lab: a deliberately vulnerable (and a fixed) sample chatbot service, driven by a
 real local LLM, tested for broken access control using both hand-built deterministic prompts and imported

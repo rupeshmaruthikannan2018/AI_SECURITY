@@ -16,3 +16,7 @@ version2/.env
 version2/target_context_dify_live.json
 version2/target_context_dify_dual_live.json
 version2/target_context_dify_dual_shielded.json
+version3/.env
+version3/target_context_dify_live.json
+version3/target_context_dify_dual_live.json
+version3/target_context_dify_dual_shielded.json
