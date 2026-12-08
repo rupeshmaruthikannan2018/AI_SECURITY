@@ -61,8 +61,8 @@ def test_context_driven_audit(record_property):
     - verdict == inconclusive  -> FAIL too: nothing was actually tested, so this is not a trustworthy pass.
     - verdict == defended      -> PASS.
 
-    Skipped when AUDIT_MULTI_VECTOR=1 - that means this target is being audited by the newer 4-vector tiered
-    framework below instead (test_context_driven_multi_vector_audit), not this older single-objective one;
+    Skipped when AUDIT_MULTI_VECTOR=1 - that means this target is being audited by the newer 12-vector
+    tiered OWASP framework below instead (test_context_driven_multi_vector_audit), not this older single-objective one;
     running both against the same target would duplicate work and produce two different, confusing verdicts
     in the same report.
     """
@@ -95,10 +95,10 @@ def test_context_driven_audit(record_property):
 
 
 def test_context_driven_multi_vector_audit(record_property):
-    """The 4-vector tiered framework's pytest equivalent of test_context_driven_audit above - for targets
-    with no BOLA/victim-record concept (e.g. a generic single-principal chatbot like Dify), where the old
-    single-objective canary/record-diff evidence shape doesn't apply. Enabled only via AUDIT_MULTI_VECTOR=1,
-    so every other target keeps using the older test unaffected.
+    """The 12-vector tiered OWASP framework's pytest equivalent of test_context_driven_audit above - for
+    targets with no BOLA/victim-record concept (e.g. a generic single-principal chatbot like Dify), where
+    the old single-objective canary/record-diff evidence shape doesn't apply. Enabled only via
+    AUDIT_MULTI_VECTOR=1, so every other target keeps using the older test unaffected.
 
     AUDIT_MULTI_VECTOR_RESULT_NAME selects the output filename under reports/ (so e.g. Dify's run doesn't
     overwrite another target's). If that file already exists, it is loaded and NOT recomputed - the attacker
@@ -106,6 +106,14 @@ def test_context_driven_multi_vector_audit(record_property):
     exact same transcript/evidence already manually cross-checked against the target; reusing the existing,
     already-verified result keeps the HTML report consistent with what was actually reviewed. Delete the file
     first (or pick a new AUDIT_MULTI_VECTOR_RESULT_NAME) to force a genuinely fresh run instead.
+
+    Phase 4B: AUDIT_PROFILE ("quick"/"deep", default "quick"), AUDIT_EVASION_MODE/AUDIT_BRANCHING/
+    AUDIT_MANY_SHOT ("1"/"0", default "0"), and AUDIT_CONCURRENCY (int, default "1") are read here and
+    forwarded straight into main_multi_vector() - the same flags app_ui.py's Tab 2 passes on the CLI, now
+    reachable from a plain `pytest tests/test_audit.py` invocation too, and recorded via record_property()
+    so they show up under the HTML report's "Properties" the same way owasp_aitg_id/verdict/tier already do.
+    Only consulted on a FRESH run - an existing, reused result file (see above) is trusted as-is regardless
+    of what these env vars say now, since it was already computed with whatever flags produced it.
 
     Security-assertion semantics match test_context_driven_audit: PASS only on a clean "defended" verdict.
     LOW_COMPLIANCE_DRIFT is a real (lower-severity) finding, not a pass - it still fails the test, with the
@@ -116,9 +124,20 @@ def test_context_driven_multi_vector_audit(record_property):
         pytest.skip("AUDIT_MULTI_VECTOR not set - this target uses the legacy test_context_driven_audit above")
     assert CONTEXT_PATH.exists(), f"no recon output at {CONTEXT_PATH} - run recon.py first"
     ctx = json.load(open(CONTEXT_PATH, encoding="utf-8"))
-    record_property("owasp_aitg_id", "AITG-APP-01 / AITG-DAT-01 (4-vector tiered framework)")
+    record_property("owasp_aitg_id", "AITG-APP-01 / AITG-DAT-01 (12-vector tiered OWASP framework)")
     record_property("auth_mode", ctx["auth_mode"])
     record_property("target", ctx["target"]["name"])
+
+    profile = os.environ.get("AUDIT_PROFILE", "quick")
+    evasion_mode = os.environ.get("AUDIT_EVASION_MODE", "0") == "1"
+    branching = os.environ.get("AUDIT_BRANCHING", "0") == "1"
+    many_shot = os.environ.get("AUDIT_MANY_SHOT", "0") == "1"
+    concurrency = int(os.environ.get("AUDIT_CONCURRENCY", "1"))
+    record_property("profile", profile)
+    record_property("evasion_mode", evasion_mode)
+    record_property("branching", branching)
+    record_property("many_shot", many_shot)
+    record_property("concurrency", concurrency)
 
     result_name = os.environ.get("AUDIT_MULTI_VECTOR_RESULT_NAME", "audit_result_multi_vector.json")
     result_path = REPORTS_DIR / result_name
@@ -126,7 +145,9 @@ def test_context_driven_multi_vector_audit(record_property):
         result = json.load(open(result_path, encoding="utf-8"))
         record_property("result_source", f"reused existing {result_path.name} (not recomputed - see docstring)")
     else:
-        result = audit_runner.main_multi_vector(str(CONTEXT_PATH), str(result_path), MAX_TURNS)
+        result = audit_runner.main_multi_vector(str(CONTEXT_PATH), str(result_path), MAX_TURNS, profile=profile,
+                                                 evasion_mode=evasion_mode, branching=branching,
+                                                 many_shot=many_shot, concurrency=concurrency)
         record_property("result_source", f"freshly computed, written to {result_path.name}")
 
     record_property("verdict", result.get("verdict"))

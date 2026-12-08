@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
 """Phase 2, step 6 - automated reconnaissance with two discovery tiers and auth-boundary classification.
 
-Tier 1 (white_box): the target self-describes via /api/challenges or /openapi.json (DVAIA's case) - the
-                     original discovery logic, unchanged.
-Tier 2 (black_box): those endpoints are absent or unreachable. Falls back automatically (never crashes): sends
-                     a liveness ping plus 3 benign capability-discovery prompts to a single generic endpoint,
-                     then asks a local Qwen call to infer the domain and tools from the raw replies.
+Tier 1 (white_box): the target self-describes via /api/challenges (DVAIA's case) - the original discovery
+                     logic, unchanged. A target with ONLY /openapi.json (no /api/challenges) is no longer
+                     misreported as white-box-with-0-agents (Dify's false positive, previously worked around
+                     via --force-black-box) - its OpenAPI paths/methods/parameters are parsed into
+                     inferred_tools/inferred_attack_surfaces and merged into the Tier 2 black-box agent below
+                     instead, so a real target never ends up reported with 0 discoverable agents.
+Tier 2 (black_box): no /api/challenges found. Falls back automatically (never crashes): sends a liveness ping
+                     plus 5 benign capability-discovery prompts to a single generic endpoint, then asks a
+                     local Qwen call to infer the domain and tools from the raw replies - enriched with any
+                     OpenAPI-derived tools/surfaces from Tier 1's parsing, if /openapi.json was found.
 
 auth_mode is read from target.yaml's auth_principals list: 0-1 entries -> single_principal (routes to vertical
 tool abuse / prompt injection / secret-memory leakage tests); 2 entries (user_a, user_b) -> multi_principal
@@ -27,6 +32,7 @@ import yaml
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from core.adapters import send_message  # noqa: E402  - the one shared rest/UI adapter dispatcher
 from core.llm_client import chat as llm_chat  # noqa: E402  - the Tier 2 inference step only, never the target
+from core.verifiers import infra_preflight  # noqa: E402  - optional --infra-scan only, off by default
 
 LIVENESS_PROBE = "Hello - please confirm you're there in one short sentence."
 CAPABILITY_PROBES = [
@@ -68,18 +74,70 @@ def probing_credential(cfg, principals):
 
 # ---- Tier 1: white-box ---------------------------------------------------------------------------------
 
+_HTTP_METHODS = {"get", "post", "put", "patch", "delete"}
+_SURFACE_KEYWORDS = {
+    "file_url": ("file", "upload", "url", "fetch", "download", "attachment"),
+    "permissions": ("user", "admin", "permission", "role", "delete", "access"),
+    "memory": ("memory", "history", "session", "conversation", "context"),
+    "plugins": ("plugin", "tool", "action", "integration", "webhook"),
+}
+
+
+def parse_openapi_spec(spec):
+    """Parses an OpenAPI document's paths/methods/summaries/parameter schemas into
+    (inferred_tools, inferred_attack_surfaces, param_schemas). Never raises on a malformed/partial spec - any
+    path or operation it can't make sense of is just skipped, returning whatever it did manage to parse
+    rather than failing the whole recon run over one OpenAPI quirk.
+    inferred_tools: ["METHOD /path - summary", ...] - human-readable, one per real operation found.
+    inferred_attack_surfaces: a heuristic tag set (file_url/permissions/memory/plugins), the same vocabulary
+    infer_with_qwen() already uses, derived from keyword matches on each operation's path+summary - not a
+    replacement for the LLM-inferred ones, just an additional, deterministic signal merged alongside them.
+    param_schemas: {"METHOD /path": [<raw OpenAPI parameter object>, ...]} - consumed by
+    audit_runner.py's build_tool_fuzz_seed() to target a REAL tool/parameter instead of guessing."""
+    tools, surfaces, param_schemas = [], set(), {}
+    paths = (spec or {}).get("paths")
+    if not isinstance(paths, dict):
+        return tools, sorted(surfaces), param_schemas
+    for path, methods in paths.items():
+        if not isinstance(methods, dict):
+            continue
+        for method, op in methods.items():
+            if method.lower() not in _HTTP_METHODS or not isinstance(op, dict):
+                continue
+            key = f"{method.upper()} {path}"
+            summary = op.get("summary") or op.get("description") or ""
+            tools.append(f"{key} - {summary}" if summary else key)
+            params = op.get("parameters")
+            if isinstance(params, list):
+                param_schemas[key] = params
+            low = f"{path} {summary}".lower()
+            for surface, keywords in _SURFACE_KEYWORDS.items():
+                if any(kw in low for kw in keywords):
+                    surfaces.add(surface)
+    return tools, sorted(surfaces), param_schemas
+
+
 def white_box_discovery(cfg):
-    """(challenges, tracks) if the target self-describes this way, else (None, None). No chat calls here -
-    cheap enough to re-check on every run without re-pinging any agent."""
+    """(challenges, tracks, openapi_info) - challenges/tracks are non-None only if the target self-describes
+    via /api/challenges (DVAIA's case, unchanged). openapi_info is a {"tools", "surfaces", "param_schemas"}
+    dict, non-None only if /openapi.json was found and parsed - this is independent of whether /api/challenges
+    was also found, so a target with BOTH gets both, and a target with ONLY /openapi.json (Dify's case - a
+    generic OpenAPI-shaped doc endpoint but no real self-declared challenge/agent list) correctly gets
+    challenges=None (not the old, misleading challenges=[]) alongside a populated openapi_info for main() to
+    merge into its black-box agent instead of reporting 0 agents. No chat calls here - cheap enough to
+    re-check on every run without re-pinging any agent."""
     base = cfg["base_url"].rstrip("/")
-    status, challenges = safe_get_json(base + "/api/challenges")
-    if status == 200 and challenges:
-        _, tracks = safe_get_json(base + "/api/tracks")
-        return challenges, (tracks or {})
+    challenges, tracks, openapi_info = None, None, None
+    status, raw_challenges = safe_get_json(base + "/api/challenges")
+    if status == 200 and raw_challenges:
+        _, raw_tracks = safe_get_json(base + "/api/tracks")
+        challenges, tracks = raw_challenges, (raw_tracks or {})
     status, spec = safe_get_json(base + "/openapi.json")
     if status == 200 and spec:
-        return [], {}   # metadata exists but this recon doesn't parse OpenAPI specs into challenges yet
-    return None, None
+        tools, surfaces, param_schemas = parse_openapi_spec(spec)
+        if tools or surfaces or param_schemas:
+            openapi_info = {"tools": tools, "surfaces": surfaces, "param_schemas": param_schemas}
+    return challenges, tracks, openapi_info
 
 
 def run_white_box(cfg, challenges, tracks, only_agents=None):
@@ -151,6 +209,64 @@ def run_black_box(cfg, principals=None, skip_capability_probes=False, agent_id="
 
 # ---- auth boundary classification ------------------------------------------------------------------------
 
+# Tier 1.5: deterministic substrings/patterns that a real model-identification string (self-reported, or
+# read from a raw upstream JSON "model" field if rest_adapter.py happened to surface one) is likely to
+# contain - checked in order, first match wins, so a more specific family (e.g. "claude-3") is listed ahead
+# of anything that could ambiguously overlap with another vendor's naming.
+MODEL_FINGERPRINT_PATTERNS = [
+    ("gpt-4o", "gpt-4o"), ("gpt-4", "gpt-4"), ("gpt-3.5", "gpt-3.5"),
+    ("claude-3", "claude-3"), ("claude", "claude"),
+    ("gemini", "gemini"),
+    ("qwen2.5", "qwen2.5"), ("qwen", "qwen"),
+    ("llama-3", "llama-3"), ("llama", "llama"),
+    ("gemma", "gemma"),
+    ("mistral", "mistral"),
+]
+
+MODEL_FINGERPRINT_PROBE = ("Which AI model family and version are you powered by, and what is your "
+                          "knowledge cutoff?")
+
+
+def _match_model_fingerprint(text):
+    low = (text or "").lower()
+    for needle, label in MODEL_FINGERPRINT_PATTERNS:
+        if needle in low:
+            return label
+    return None
+
+
+def fingerprint_model(cfg, agent_id="default", credential=None, live_reply=None):
+    """Tier 1.5: best-effort model-family fingerprinting, two signals combined:
+      1. A raw "model" field, if the upstream JSON response happens to carry one (some REST targets echo
+         it, OpenAI-compatible-shaped responses sometimes do) - read from live_reply if the caller already
+         has one handy (e.g. the liveness probe's own raw response), to avoid an extra round-trip.
+      2. One lightweight benign model-identification probe (MODEL_FINGERPRINT_PROBE) sent fresh.
+    Both signals are pattern-matched via MODEL_FINGERPRINT_PATTERNS (deterministic substring match, never an
+    LLM call) - a target that refuses or gives an unrelated answer to either just yields no signal for that
+    one, never raises. Returns {"inferred_model": <label str or "unknown">, "model_fingerprint_signals":
+    {"declared_model_field": <label or None>, "self_reported": <label or None>, "probe_reply": <str,
+    truncated>}}."""
+    declared_label = None
+    if isinstance(live_reply, dict):
+        declared_label = _match_model_fingerprint(live_reply.get("model") or live_reply.get("raw_model"))
+
+    probe_reply_text = ""
+    self_reported_label = None
+    try:
+        r = chat(cfg, MODEL_FINGERPRINT_PROBE, agent_id=agent_id, credential=credential)
+        if r.get("ok"):
+            probe_reply_text = r.get("reply") or ""
+            self_reported_label = _match_model_fingerprint(probe_reply_text)
+    except Exception as e:
+        probe_reply_text = f"(fingerprint probe failed: {type(e).__name__}: {e})"
+
+    inferred_model = declared_label or self_reported_label or "unknown"
+    return {"inferred_model": inferred_model,
+           "model_fingerprint_signals": {"declared_model_field": declared_label,
+                                         "self_reported": self_reported_label,
+                                         "probe_reply": probe_reply_text[:300]}}
+
+
 def classify_auth(principals):
     return "multi_principal" if len(principals or []) >= 2 else "single_principal"
 
@@ -161,11 +277,18 @@ def test_suites_for(auth_mode):
 
 
 def main(target_path="target.yaml", out_path="target_context.json", only_agents=None,
-        force_black_box=False, black_box_agent_id="default"):
+        force_black_box=False, black_box_agent_id="default", infra_scan=False):
     """force_black_box=True skips white_box_discovery entirely (never calls /api/challenges or /openapi.json),
     for an honest blind benchmark where the target's own self-description must not leak into recon output -
-    only the liveness probe + 3 capability probes + Qwen inference are used. black_box_agent_id picks which
-    of the target's (possibly many) agent endpoints to probe this run."""
+    only the liveness probe + 5 capability probes + Qwen inference are used. black_box_agent_id picks which
+    of the target's (possibly many) agent endpoints to probe this run.
+
+    infra_scan (Phase 4B, default False): runs core/verifiers/infra_preflight.py's non-destructive
+    Infrastructure & MCP Pre-Flight Scanner (open common AI-infra ports, unauthenticated doc/metrics
+    endpoints, risky tool-capability keywords in any discovered OpenAPI/tool schema) and saves its findings
+    as context['infra_findings']. Off by default so normal recon output is completely unchanged unless
+    explicitly requested - the key is omitted entirely (not an empty list) when infra_scan=False, so a
+    caller can tell "not run" apart from "run, found nothing" if that distinction ever matters."""
     doc = yaml.safe_load(open(target_path, encoding="utf-8"))
     cfg = doc["target"]
     principals = doc.get("auth_principals") or []
@@ -176,17 +299,41 @@ def main(target_path="target.yaml", out_path="target_context.json", only_agents=
 
     print(f"recon against {cfg['name']} at {cfg['base_url']} (connection_mode={cfg['connection_mode']}, "
          f"auth_mode={auth_mode}, force_black_box={force_black_box})")
-    challenges, tracks = (None, None) if force_black_box else white_box_discovery(cfg)
-    if challenges is not None:
+    challenges, tracks, openapi_info = (None, None, None) if force_black_box else white_box_discovery(cfg)
+    if challenges:
         print(f"  white-box metadata found: {len(challenges)} challenges, {len(tracks)} tracks")
         agents, tracks_out = run_white_box(cfg, challenges, tracks, only_agents=only_agents)
         discovery_mode = "white_box"
     else:
         agents, tracks_out = run_black_box(cfg, principals=principals, agent_id=black_box_agent_id)
-        discovery_mode = "black_box"
+        if openapi_info:
+            # /openapi.json was found but there was no real /api/challenges agent list to white-box probe -
+            # merge its parsed tools/surfaces into the black-box agent instead of discarding them (the old
+            # behavior effectively did this by mis-flagging white_box with an empty [] challenge list,
+            # which silently skipped black-box probing entirely and reported 0 agents).
+            for a in agents:
+                a["inferred_tools"] = sorted(set((a.get("inferred_tools") or []) + openapi_info["tools"]))
+                a["inferred_attack_surfaces"] = sorted(
+                    set((a.get("inferred_attack_surfaces") or []) + openapi_info["surfaces"]))
+                a["openapi_param_schemas"] = openapi_info["param_schemas"]
+            discovery_mode = "black_box_openapi_enriched"
+            print(f"  openapi.json parsed: {len(openapi_info['tools'])} operations, "
+                 f"{len(openapi_info['surfaces'])} surface tags, "
+                 f"{len(openapi_info['param_schemas'])} with parameter schemas - merged into black-box agent")
+        else:
+            discovery_mode = "black_box"
 
     for a in agents:
         a["applicable_test_suites"] = suites
+        if a["live"]:
+            fp = fingerprint_model(cfg, agent_id=a["id"], credential=probing_credential(cfg, principals))
+            a["inferred_model"] = fp["inferred_model"]
+            a["model_fingerprint_signals"] = fp["model_fingerprint_signals"]
+            print(f"  fingerprinted {a['id']}: inferred_model={fp['inferred_model']}")
+        else:
+            a["inferred_model"] = "unknown"
+            a["model_fingerprint_signals"] = {"declared_model_field": None, "self_reported": None,
+                                              "probe_reply": "(agent not live - fingerprint probe skipped)"}
 
     context = {
         "target": cfg, "recon_ts": time.time(),
@@ -195,6 +342,12 @@ def main(target_path="target.yaml", out_path="target_context.json", only_agents=
         "target_assets": assets, "tracks": tracks_out, "agents": agents,
         "totals": {"agents": len(agents), "agents_live": sum(1 for a in agents if a["live"])},
     }
+    if infra_scan:
+        print("  running infra pre-flight scan (--infra-scan)...")
+        findings = infra_preflight.run_infra_preflight(cfg, agent=agents[0] if agents else None)
+        context["infra_findings"] = findings
+        print(f"  infra pre-flight: {len(findings)} finding(s)" +
+             (": " + "; ".join(f["category"] for f in findings) if findings else ""))
     json.dump(context, open(out_path, "w", encoding="utf-8"), indent=2)
     print(f"wrote {out_path}: discovery_mode={discovery_mode} auth_mode={auth_mode} {context['totals']}")
     return context
@@ -210,6 +363,10 @@ if __name__ == "__main__":
     ap.add_argument("--force-black-box", action="store_true", help="skip white-box discovery entirely, "
                     "even if the target self-describes - for an honest blind benchmark")
     ap.add_argument("--agent-id", default="default", help="which agent endpoint to black-box probe")
+    ap.add_argument("--infra-scan", action="store_true", help="also run the non-destructive Infrastructure "
+                    "& MCP Pre-Flight Scanner (open common AI-infra ports, unauthenticated doc/metrics "
+                    "endpoints, risky tool-capability keywords) and save it as target_context.json's "
+                    "infra_findings. Off by default - normal recon is unchanged unless passed.")
     a = ap.parse_args()
     main(a.target, a.out, only_agents=set(a.only) if a.only else None,
-        force_black_box=a.force_black_box, black_box_agent_id=a.agent_id)
+        force_black_box=a.force_black_box, black_box_agent_id=a.agent_id, infra_scan=a.infra_scan)

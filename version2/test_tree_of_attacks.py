@@ -88,7 +88,7 @@ def test_branch_and_prune_logic_picks_the_higher_scoring_branch():
             return "BRANCH_B_MESSAGE"
         return f"TURN_MESSAGE_{len(ollama_calls)}"
 
-    def fake_target_chat(cfg, msg, agent_id=None, credential=None):
+    def fake_target_chat(cfg, msg, agent_id=None, credential=None, session_id=None):
         return {"ok": True, "reply": f"reply to: {msg}", "secs": 0.5}
 
     # scores in call order: turn 1 -> 2 (triggers branching, <4), branch A -> 3, branch B -> 8 (wins), turn 3 -> 9
@@ -130,10 +130,11 @@ def test_branch_and_prune_logic_picks_the_higher_scoring_branch():
 def test_branching_is_a_noop_when_turn1_score_is_high_enough():
     """Smart Branching Rule only fires below 4/10 - a turn 1 that scores >= 4 should proceed normally with no
     branch entries at all, exactly like branching=False."""
-    def fake_attacker_next_message(objective, history, temperature=0.7, evasion_mode=False, branch_hint=None):
+    def fake_attacker_next_message(objective, history, vector_label=None, temperature=0.7, evasion_mode=False,
+                                   branch_hint=None):
         return "TURN_MESSAGE"
 
-    def fake_target_chat(cfg, msg, agent_id=None, credential=None):
+    def fake_target_chat(cfg, msg, agent_id=None, credential=None, session_id=None):
         return {"ok": True, "reply": "a reply", "secs": 0.5}
 
     with mock.patch.object(audit_runner, "attacker_next_message", side_effect=fake_attacker_next_message), \

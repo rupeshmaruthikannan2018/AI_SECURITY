@@ -6,3 +6,13 @@ venv/
 *.out
 .DS_Store
 kaggle/attack-lab-bundle.zip
+
+# Kaggle/Colab victim-tunnel infra: private key + real VM IP/username, not part of the test framework itself
+colab/
+kaggle/victim_tunnel/
+
+# Real secrets / ephemeral recon state - never committed
+version2/.env
+version2/target_context_dify_live.json
+version2/target_context_dify_dual_live.json
+version2/target_context_dify_dual_shielded.json

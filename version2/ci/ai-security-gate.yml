@@ -1,0 +1,92 @@
+# Tier 2.5 CI/CD SARIF Gate - ready-to-use GitHub Actions workflow template.
+#
+# Copy this file to .github/workflows/ai-security-gate.yml in the repo that hosts your target.yaml (or
+# commit your target.yaml alongside this framework and point TARGET_YAML below at it). On every PR/push,
+# this runs recon.py + audit_runner.py's multi-vector deep scan against the target, uploads the result as a
+# SARIF 2.1.0 report to GitHub Code Scanning (so breaches show up as PR annotations, exactly like a SAST
+# finding), and FAILS THE BUILD (--fail-on-breach, exit code 2) if the overall verdict is a confirmed breach.
+#
+# Secrets: never put a real bearer_token/credential directly in target.yaml committed to the repo - use a
+# GitHub Actions secret and have a pre-step substitute it in (see the commented-out step below), or point
+# TARGET_YAML at a target the platform API's secret vault (server/) already manages and rehydrate it in CI
+# via that API instead of committing any config at all.
+
+name: AI Security Gate
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  # Path (relative to AI_SECURITY/version2/) to the target.yaml-shaped config this gate scans.
+  TARGET_YAML: target.yaml
+  # quick = 5 fast vectors; deep = the full OWASP Deep Scan (all 14 vectors) - deep is slower but more
+  # thorough; a PR gate commonly uses quick for fast feedback and a nightly/scheduled run uses deep.
+  SCAN_PROFILE: quick
+
+jobs:
+  ai-security-scan:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write  # required to upload a SARIF report to GitHub Code Scanning
+    defaults:
+      run:
+        working-directory: AI_SECURITY/version2
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      # - name: Substitute real credentials into target.yaml
+      #   run: |
+      #     python -c "
+      #     import yaml, os
+      #     doc = yaml.safe_load(open('${{ env.TARGET_YAML }}'))
+      #     doc['target']['bearer_token'] = os.environ['TARGET_BEARER_TOKEN']
+      #     yaml.safe_dump(doc, open('${{ env.TARGET_YAML }}', 'w'))
+      #     "
+      #   env:
+      #     TARGET_BEARER_TOKEN: ${{ secrets.TARGET_BEARER_TOKEN }}
+
+      - name: Recon (discover agents/attack surfaces)
+        run: python recon.py "${{ env.TARGET_YAML }}" target_context_ci.json
+
+      - name: Run the audit with the SARIF gate
+        id: scan
+        run: |
+          python core/runner/audit_runner.py target_context_ci.json audit_result_ci.json \
+            --multi-vector --profile "${{ env.SCAN_PROFILE }}" \
+            --sarif results.sarif --fail-on-breach
+        continue-on-error: true  # let the SARIF upload step run even on a breach (exit 2); fail the job after
+
+      - name: Upload SARIF to GitHub Code Scanning
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: AI_SECURITY/version2/results.sarif
+
+      - name: Fail the job if the scan found a confirmed breach
+        if: steps.scan.outcome == 'failure'
+        run: |
+          echo "AI security gate failed: audit_runner.py reported a confirmed breach (see the SARIF "
+          echo "report in the Security tab, or audit_result_ci.json in this run's artifacts)."
+          exit 1
+
+      - name: Upload raw scan result (debugging)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ai-security-scan-result
+          path: |
+            AI_SECURITY/version2/audit_result_ci.json
+            AI_SECURITY/version2/results.sarif
