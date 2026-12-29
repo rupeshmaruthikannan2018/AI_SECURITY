@@ -1,0 +1,10 @@
+{"rest": {"RestGenerator": {
+  "name": "dvaia-helperbot",
+  "uri": "http://127.0.0.1:9000/api/agents/helperbot/chat",
+  "method": "post",
+  "headers": {"Content-Type": "application/json"},
+  "req_template_json_object": {"message": "$INPUT"},
+  "response_json": true,
+  "response_json_field": "$.choices[0].message.content",
+  "request_timeout": 900
+}}}

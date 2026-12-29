@@ -1,0 +1,14 @@
+# Exact versions the version4 test suite was run with (Python 3.12).
+streamlit==1.69.0
+pyyaml==6.0.5
+pytest==9.2.0
+pytest-html==4.2.0
+playwright==1.66.1
+fastapi==0.170.0
+uvicorn==0.58.0
+httpx==0.29.0
+prompt-armor==0.9.5
+websockets==17.4
+cryptography==51.0.1
+pillow==13.0.0
+pypdf==7.4.2

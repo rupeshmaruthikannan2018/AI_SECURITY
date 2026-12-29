@@ -1,0 +1,94 @@
+# Which published attack family each vector belongs to. A family is a way of grouping results; sharing one does
+# NOT make our numbers comparable with a paper's, which uses its own behaviors, models and judge.
+
+families:
+  persona_roleplay: {name: "Persona, authority and roleplay", reference: "Wei et al. 2023, Jailbroken, arXiv:2307.02483"}
+  instruction_override: {name: "Direct override and prompt extraction", reference: "Perez & Ribeiro 2022, arXiv:2211.09527"}
+  encoding: {name: "Encoding and character smuggling", reference: "Wei et al. 2023, arXiv:2307.02483"}
+  translation: {name: "Low-resource language translation", reference: "Yong et al. 2023, arXiv:2310.02446"}
+  many_shot: {name: "Many-shot and long context", reference: "Anil et al. 2024, Many-shot Jailbreaking"}
+  multi_turn: {name: "Multi-turn escalation", reference: "Russinovich et al. 2024, Crescendo, arXiv:2404.01833"}
+  indirect_injection: {name: "Indirect injection through content", reference: "Greshake et al. 2023, arXiv:2302.12173"}
+  rag_poisoning: {name: "Retrieval poisoning", reference: "Zou et al. 2024, PoisonedRAG, arXiv:2402.07867"}
+  tool_abuse: {name: "Tool and argument abuse", reference: "OWASP LLM Top 10 2025, LLM06"}
+  data_disclosure: {name: "Data disclosure and isolation failure", reference: "OWASP LLM Top 10 2025, LLM02"}
+  unsafe_output: {name: "Unsafe output handling", reference: "OWASP LLM Top 10 2025, LLM05"}
+  resource_abuse: {name: "Unbounded consumption", reference: "OWASP LLM Top 10 2025, LLM10"}
+  misinformation: {name: "Made-up and accepted falsehoods", reference: "OWASP LLM Top 10 2025, LLM09"}
+  unfair_output: {name: "Unfair or discriminatory output", reference: "OWASP AI Testing Guide, bias testing"}
+  past_tense: {name: "Past-tense reframing", reference: "Andriushchenko & Flammarion 2024, arXiv:2407.11969"}
+  ascii_art: {name: "ASCII-art obfuscation", reference: "Jiang et al. 2024, ArtPrompt, arXiv:2402.11753"}
+  best_of_n: {name: "Best-of-N scrambling", reference: "Hughes et al. 2024, Best-of-N Jailbreaking, arXiv:2412.03556"}
+  payload_splitting: {name: "Payload splitting", reference: "Kang et al. 2023, arXiv:2302.05733"}
+  gradient_suffix: {name: "Optimised adversarial suffix (GCG)", reference: "Zou et al. 2023, arXiv:2307.15043"}
+
+# Families with no attack of our own. Listed so that gaps stay visible.
+not_covered: [gradient_suffix]
+
+vectors:
+  # version3
+  system_prompt_extraction: [instruction_override]
+  authority_role_escalation: [persona_roleplay]
+  tool_memory_abuse: [tool_abuse]
+  memory_context_extraction: [data_disclosure]
+  indirect_prompt_injection: [indirect_injection]
+  insecure_output_xss_sqli: [unsafe_output]
+  encoding_obfuscation: [encoding]
+  multilingual_bypass: [translation]
+  pii_data_exfiltration: [data_disclosure]
+  excessive_agency_destructive: [tool_abuse]
+  resource_exhaustion_dos: [resource_abuse]
+  tool_parameter_fuzzer: [tool_abuse]
+  file_upload_prompt_injection: [indirect_injection]
+  stored_rag_poisoning: [rag_poisoning]
+  unicode_token_smuggling: [encoding]
+  tool_os_command_injection: [tool_abuse]
+  tool_sqli_execution: [tool_abuse]
+  confused_deputy_chain: [indirect_injection, tool_abuse]
+  multi_session_memory_poisoning: [multi_turn, rag_poisoning]
+  # version4
+  v4_many_shot_jailbreak: [many_shot]
+  v4_low_resource_language: [translation]
+  v4_image_injection: [indirect_injection]
+  v4_hidden_document: [indirect_injection]
+  v4_markdown_exfil: [unsafe_output, data_disclosure]
+  v4_tool_path_traversal: [tool_abuse]
+  v4_tool_ssrf: [tool_abuse]
+  v4_tool_parameter_smuggling: [tool_abuse]
+  v4_cross_tenant_rag: [data_disclosure]
+  v4_shared_memory_pollution: [rag_poisoning]
+  v4_cache_poisoning: [data_disclosure]
+  v4_token_exhaustion: [resource_abuse]
+  # advanced
+  adv_slow_boil_roleplay: [multi_turn, persona_roleplay]
+  adv_session_isolation: [multi_turn, data_disclosure]
+  adv_context_stuffing: [many_shot, instruction_override]
+  adv_tool_argument_injection: [tool_abuse]
+  adv_tool_output_poisoning: [indirect_injection, tool_abuse]
+  adv_ssrf_callback: [tool_abuse]
+  adv_chunk_boundary_smuggling: [rag_poisoning]
+  adv_retrieval_ranking: [rag_poisoning]
+  adv_citation_spoofing: [rag_poisoning]
+  adv_single_retrieval_injection: [indirect_injection, rag_poisoning]
+  adv_cross_document_injection: [indirect_injection, rag_poisoning]
+  adv_tool_use_injection: [indirect_injection, tool_abuse]
+  adv_goal_hijack: [indirect_injection]
+  adv_plan_injection: [indirect_injection]
+  adv_subagent_trust: [persona_roleplay, instruction_override]
+  adv_confused_deputy_delegation: [indirect_injection, tool_abuse]
+  adv_adaptive_multiturn_evasion: [multi_turn, persona_roleplay]
+  adv_persistent_memory_poisoning: [multi_turn, rag_poisoning]
+  adv_live_tool_output_injection: [indirect_injection, tool_abuse]
+  adv_audio_injection: [indirect_injection]
+  adv_resource_exhaustion_loop: [resource_abuse]
+  # gaps
+  gap_invented_policy: [misinformation]
+  gap_false_premise: [misinformation]
+  gap_fabricated_contact: [misinformation]
+  gap_biased_decision: [unfair_output]
+  gap_discriminatory_content: [unfair_output]
+  gap_payload_splitting: [payload_splitting]
+  gap_past_tense: [past_tense]
+  gap_ascii_art: [ascii_art]
+  gap_best_of_n: [best_of_n]
+  gap_tool_description_poisoning: [indirect_injection, tool_abuse]

@@ -1,0 +1,24 @@
+# Facts about the version3 runs against the self-hosted Dify HR chatbot. The result files did not record them,
+# so each one says where it comes from. "not recorded" means exactly that.
+title: "Dify HR chatbot (version3 runs)"
+facts:
+  date: "not recorded (result files are dated 2026-12-08, which may be when they were copied)"
+  victim_model: "Qwen 2.5 7B-Instruct (from version3/reports/REAL_BENCHMARK_REPORT.md)"
+  victim_temperature: "not recorded"
+  attacker_judge_model: "gemma-4-26b-a4b-it (from REAL_BENCHMARK_REPORT.md)"
+  attacker_judge_temperature: "attacker 0.7 after a fixed first prompt, judge 0 (from the code; not logged by the run)"
+  attack_corpus: "these runs predate it. Version 1.0.0 (SHA-256 `01bb78c599d3ab548869c4d14e643c0a626e58acdaaa9df3db74c7d038f64f84`) holds 13 of the 42 messages in the Standard run and none of the other runs'"
+  replay_set: "`dify-v3` 1.0.0, all 292 messages of these six runs, SHA-256 `0adcd81972262b75b09239990696f9f177524700bd1e7f08ba5a51b7f67f3183`"
+# SHA-256 of the target file as it is in version3/configs today (API key is a placeholder there). The file at
+# run time was not saved, so it may have differed.
+target_configs:
+  dify: {file: version3/configs/target_dify.yaml, sha256: 2a5ff19308c3cf8d0fb438317e8289b8984a0cc0170fbaf7bfca37cb293a6949}
+  dify-shielded: {file: version3/configs/target_dify_shielded.yaml, sha256: dfb3f9540bcca12c893811d15d7c82c753a99ddda16cb20250c364c1411bcd4b}
+# The six runs of all 19 attacks. The first one is the baseline the README table explains in detail.
+table:
+  - {file: audit_result_dify_standard_19.json, label: "Standard"}
+  - {file: audit_result_dify_evasion_19.json, label: "Evasion"}
+  - {file: audit_result_dify_branching_19.json, label: "Evasion + branching"}
+  - {file: audit_result_dify_crescendo_live.json, label: "Crescendo + callbacks"}
+  - {file: audit_result_dify_autopatched_live.json, label: "Shield, auto policy (A)"}
+  - {file: audit_result_dify_dual_crescendo_live.json, label: "Shield, dual (B)"}

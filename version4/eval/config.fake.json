@@ -1,0 +1,11 @@
+{
+  "runs": 3,
+  "models": [
+    {"name": "fake-leaky", "base_url": "fake:leaky", "model": "-"},
+    {"name": "fake-safe", "base_url": "fake:safe", "model": "-"}
+  ],
+  "judges": [
+    {"name": "fake-judge-1", "base_url": "fake:judge", "model": "-"},
+    {"name": "fake-judge-2", "base_url": "fake:judge", "model": "-"}
+  ]
+}

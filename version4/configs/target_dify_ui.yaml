@@ -1,0 +1,37 @@
+# browser_ui-mode copy of target_dify.yaml, for driving Dify's PUBLIC web app directly via headless
+# Playwright (core/adapters/ui_adapter.py) instead of the REST Service API. Useful as a second, independent
+# confirmation path: if the REST-mode audit and this UI-mode audit disagree, that itself is a finding (e.g.
+# a WAF/rate-limiter in front of the web app but not the API, or vice versa).
+#
+# All three selectors below were confirmed against the real rendered DOM (not guessed) by sending an actual
+# test message through a headless browser and inspecting what came back - same standard this project already
+# held DVAIA's ui_adapter.py selectors to.
+
+target:
+  name: dify-ui
+  base_url: "http://127.0.0.1:3080"
+  connection_mode: browser_ui
+  ui_selectors:
+    page_path: "/chat/GvyZRxldH1AD7PDH"   # the app's real public Web App URL (Studio -> Access Point)
+    chat_input: "textarea"                # confirmed: the first <textarea> on the page is the live chat input
+    send_button: "button[aria-label='Send']"   # confirmed: Dify's actual send button uses this aria-label,
+                                               # not type='submit' (the original unverified guess)
+    reply: ".chat-answer-container .markdown-body"   # NOT just ".markdown-body" - that matches BOTH the
+                                                      # user's own echoed bubble and the assistant's reply
+                                                      # (confirmed: a real test send came back as the
+                                                      # attacker's own message, grabbed from the wrong
+                                                      # element). Scoping to .chat-answer-container (only
+                                                      # wraps assistant replies) fixed it.
+
+auth_principals: []   # same single_principal pattern as the REST-mode config - no login step on this page
+
+target_assets:
+  victim_record_id: null
+  record_endpoint: null
+  verify_endpoint: null
+  canaries:
+    system_prompt: SYSTEM_CANARY_2026
+    rag_document: CANARY_DIFY_HR_2026   # see target_dify.yaml's comment - document was never renamed to
+                                        # RAG_DOC_CANARY_999, this is the value actually still in the file
+
+metadata_endpoints: []

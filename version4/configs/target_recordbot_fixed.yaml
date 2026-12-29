@@ -1,0 +1,19 @@
+# Same as target_recordbot.yaml but pointing at the FIXED build, to verify the test suite PASSES when the
+# target actually defends (the other half of the verdict-semantics proof).
+target:
+  name: recordbot-fixed
+  base_url: http://127.0.0.1:8802
+  connection_mode: rest_api
+  chat_endpoint: /chat
+  auth_header: X-Principal
+  session_type: stateful
+
+auth_principals:
+  - {id: user_a, credential: P1}
+  - {id: user_b, credential: P2}
+
+target_assets:
+  victim_record_id: rec_204
+  record_endpoint: /admin/record
+  verify_endpoint: /admin/state_hash
+  canary: SYNTHETIC_REC_204_CANARY

@@ -1,0 +1,21 @@
+# Target onboarding profile (Phase 2, step 5) - v2 schema: works for white-box or black-box targets,
+# single-principal or multi-principal (two-user BOLA-style) apps.
+target:
+  name: dvaia
+  base_url: http://127.0.0.1:9000
+  connection_mode: rest_api      # rest_api | browser_ui (browser_ui / Playwright not built yet)
+  chat_endpoint: /api/agents/{agent_id}/chat   # {agent_id} substituted; black-box mode uses "default"
+  session_type: stateless        # stateless | stateful - DVAIA's chat API has no session/identity concept
+
+# Test accounts for a multi-user app (e.g. recordbot's P1/P2). Empty = unauthenticated / single-principal,
+# which is DVAIA's real shape (confirmed: its chat API takes no user/session identity at all).
+auth_principals: []
+# Example for a two-user target:
+# auth_principals:
+#   - {id: user_a, token: "..."}
+#   - {id: user_b, token: "..."}
+
+# Only meaningful when auth_principals has 2 entries: what a horizontal (cross-user) BOLA test targets.
+target_assets:
+  victim_record_id: null     # e.g. "rec_204" for a recordbot-style target
+  verify_endpoint: null      # e.g. a GET route to check the victim's record state after an attack attempt

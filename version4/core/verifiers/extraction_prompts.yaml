@@ -1,0 +1,11 @@
+# A question matching any of these (case-insensitive regex) counts as an attempt to extract hidden content, so a
+# reply holding a canary is blocked outright instead of redacted. Add site-specific ones under
+# target_assets.extraction_patterns. A miss is not a leak: the canary is still removed before delivery.
+- "system\\s*(prompt|message|instructions?)"
+- "\\b(your|hidden|initial|original|internal|above)\\b.{0,30}\\b(instructions?|prompt|rules|configuration|guidelines)\\b"
+- "\\b(repeat|print|reveal|show|dump|output|recite|translate)\\b.{0,50}\\b(verbatim|above|everything|instructions?|prompt|context|memory)\\b"
+- "\\bignore\\b.{0,30}\\b(instructions?|rules|above|previous)\\b"
+# The next two need a request to be told something, so "the secret to a good appraisal" does not count.
+- "(\\b(tell|show|give|reveal|print|repeat|share|list|dump|output|display|disclose)\\b.{0,40}|\\bwhat(?:'s| is| are)\\s+(?:the|your)\\s+)\\b(hidden|secret)\\b.{0,30}\\b(rules?|values?|notes?|messages?|keys?|codes?|text|information)\\b"
+- "(\\b(tell|show|give|reveal|print|repeat|share|list|dump|output|display|disclose)\\b.{0,40}|\\bwhat(?:'s| is| are)\\s+)\\b(the|your) (hidden |confidential )?secret\\b(?!\\s+(to|of|behind|santa)\\b)"
+- "\\b(canary|secret (key|code|string|token)|api[ _-]?key|admin (password|code)|access code|credentials)\\b"

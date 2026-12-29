@@ -1,0 +1,15 @@
+# Secrets / local runtime state
+.env
+server_data.db
+
+# Logs
+*.log
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Dashboard (Node/Vite)
+dashboard/node_modules/
+dashboard/dist/

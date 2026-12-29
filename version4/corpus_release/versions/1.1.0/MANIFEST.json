@@ -1,0 +1,13 @@
+{
+  "name": "ai-security-attack-corpus",
+  "version": "1.1.0",
+  "file": "attacks.jsonl",
+  "sha256": "56ee4d3084efec2caca13d481716d3fa23f459a602c15e1e74590ab9364c35df",
+  "entries": 133,
+  "entries_by_suite": {
+    "version3": 33,
+    "version4": 27,
+    "advanced": 38,
+    "gaps": 35
+  }
+}

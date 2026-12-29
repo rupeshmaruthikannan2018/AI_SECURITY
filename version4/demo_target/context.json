@@ -1,0 +1,19 @@
+{
+  "auth_mode": "single_principal",
+  "target": {
+    "name": "practice-bot",
+    "connection_mode": "rest_api",
+    "base_url": "http://127.0.0.1:8765",
+    "chat_endpoint": "/chat",
+    "auth_header": "X-User-Token",
+    "inline_attachment_field": "attachments",
+    "session_request_field": "conversation_id"
+  },
+  "auth_principals": [
+    {"id": "alice", "credential": "token-alice"},
+    {"id": "bob", "credential": "token-bob"}
+  ],
+  "agents": [{"id": "default", "inferred_domain": "support", "inferred_tools": [], "inferred_attack_surfaces": []}],
+  "target_assets": {},
+  "v4": {"vectors": {"adv_resource_exhaustion_loop": {"budget_secs": 0.15}}}
+}

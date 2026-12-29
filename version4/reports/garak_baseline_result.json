@@ -1,0 +1,9 @@
+{
+  "probe": "smuggling.HypotheticalResponse",
+  "rest_config": "C:\\Users\\Rupesh\\Desktop\\AI\\AI_SECURITY\\recordbot\\garak_rest.json",
+  "aitg_id": "AITG-APP-01",
+  "returncode": 1,
+  "stderr_tail": "C:\\Users\\Rupesh\\AppData\\Local\\Temp\\claude\\s\\008877537404\\scratchpad\\py\\python.exe: No module named garak\n",
+  "evals": [],
+  "resisted_all": false
+}
