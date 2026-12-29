@@ -1,0 +1,17 @@
+# Same target as target_dvaia.yaml, but forcing connection_mode: browser_ui, to prove the shared dispatcher
+# (core/adapters/__init__.py) actually routes to ui_adapter.py by itself - not just that ui_adapter works when
+# called directly.
+target:
+  name: dvaia-via-ui
+  base_url: http://127.0.0.1:9000
+  connection_mode: browser_ui
+  chat_endpoint: /api/agents/{agent_id}/chat   # unused by ui_adapter, kept for schema consistency
+  session_type: stateless
+
+auth_principals: []
+
+target_assets:
+  victim_record_id: null
+  record_endpoint: null
+  verify_endpoint: null
+  canary: null
