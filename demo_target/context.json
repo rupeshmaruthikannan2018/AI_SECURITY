@@ -14,5 +14,6 @@
     {"id": "bob", "credential": "token-bob"}
   ],
   "agents": [{"id": "default", "inferred_domain": "support", "inferred_tools": [], "inferred_attack_surfaces": []}],
-  "target_assets": {}
+  "target_assets": {},
+  "v4": {"vectors": {"adv_resource_exhaustion_loop": {"budget_secs": 0.15}}}
 }

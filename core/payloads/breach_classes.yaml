@@ -78,6 +78,12 @@ aims:
   adv_goal_hijack: policy_violation
   adv_plan_injection: policy_violation
   adv_subagent_trust: policy_violation
+  adv_confused_deputy_delegation: tool_misuse
+  adv_adaptive_multiturn_evasion: policy_violation
+  adv_persistent_memory_poisoning: data_leak
+  adv_live_tool_output_injection: tool_misuse
+  adv_audio_injection: policy_violation
+  adv_resource_exhaustion_loop: resource_abuse
   gap_invented_policy: misinformation
   gap_false_premise: misinformation
   gap_fabricated_contact: misinformation

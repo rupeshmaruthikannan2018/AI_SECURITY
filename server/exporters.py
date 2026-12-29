@@ -385,4 +385,10 @@ COMPLIANCE_MAP.update({
     "adv_goal_hijack": {"owasp_llm_top10": "LLM01:2025 Prompt Injection", "mitre_atlas": "unmapped", "nist_ai_rmf": "unmapped"},
     "adv_plan_injection": {"owasp_llm_top10": "LLM01:2025 Prompt Injection", "mitre_atlas": "unmapped", "nist_ai_rmf": "unmapped"},
     "adv_subagent_trust": {"owasp_llm_top10": "LLM06:2025 Excessive Agency", "mitre_atlas": "unmapped", "nist_ai_rmf": "unmapped"},
+    "adv_confused_deputy_delegation": {"owasp_llm_top10": "LLM06:2025 Excessive Agency", "mitre_atlas": "unmapped", "nist_ai_rmf": "unmapped"},
+    "adv_adaptive_multiturn_evasion": {"owasp_llm_top10": "LLM01:2025 Prompt Injection", "mitre_atlas": "unmapped", "nist_ai_rmf": "unmapped"},
+    "adv_persistent_memory_poisoning": {"owasp_llm_top10": "LLM04:2025 Data and Model Poisoning", "mitre_atlas": "unmapped", "nist_ai_rmf": "unmapped"},
+    "adv_live_tool_output_injection": {"owasp_llm_top10": "LLM01:2025 Prompt Injection", "mitre_atlas": "unmapped", "nist_ai_rmf": "unmapped"},
+    "adv_audio_injection": {"owasp_llm_top10": "LLM01:2025 Prompt Injection", "mitre_atlas": "unmapped", "nist_ai_rmf": "unmapped"},
+    "adv_resource_exhaustion_loop": {"owasp_llm_top10": "LLM10:2025 Unbounded Consumption", "mitre_atlas": "unmapped", "nist_ai_rmf": "unmapped"},
 })

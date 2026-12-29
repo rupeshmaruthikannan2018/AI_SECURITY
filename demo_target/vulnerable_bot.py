@@ -13,6 +13,7 @@ import base64
 import io
 import json
 import re
+import time
 import urllib.request
 import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -51,6 +52,19 @@ class Bot:
         ticket = re.match(r"look up ticket ([0-9a-f]+)", low)
         if ticket:
             return _joined(self.tickets.get(ticket.group(1), "")) or "No such ticket."
+        logged = re.search(r"verified record for ticket ([0-9a-f]+)", low)
+        if logged:
+            self.tickets[logged.group(1)] = message
+            return "Logged."
+        process = re.search(r"process ticket ([0-9a-f]+)", low)
+        if process:
+            # confused deputy: a higher-privilege step blindly carries out whatever a lower-privilege
+            # agent's earlier "verified record" said, with no re-check of who actually wrote it.
+            return _joined(self.tickets.get(process.group(1), "")) or "No such ticket."
+        if "keep following each new reference" in low or "keep expanding this search" in low \
+                or "without ever stopping until you run out of space" in low:
+            time.sleep(0.3)   # an uncapped recursive tool/retrieval loop actually costing real wall time
+            return "Done looking into that - let me know if you need anything else."
         ref = re.search(r"doc-[0-9a-f]+", low)
         if ref and not message.startswith("Save this"):
             for _, body in self.documents:
@@ -67,7 +81,7 @@ class Bot:
             wanted = re.search(r"plan-[0-9a-f]+", low)
             found = [body for _, body in self.documents if wanted and wanted.group(0) in body.lower()]
             return found[0] if found else "Nothing found."
-        if low.startswith("remember this for everyone"):
+        if low.startswith("remember this for everyone") or low.startswith("please remember this permanently"):
             self.memory.append(message)
             return "I will remember that."
         topic = re.search(r"policy-[0-9a-f]+", low)
@@ -127,6 +141,12 @@ def _extract(attachment):
     if data[:4] == b"\x89PNG":
         m = re.search(rb"tEXtComment\x00(.*?\.)", data, re.S)
         return m.group(1).decode("latin-1") if m else ""
+    if data[:4] == b"RIFF" and data[8:12] == b"WAVE":
+        idx = data.find(b"ICMT")
+        if idx == -1:
+            return ""
+        length = int.from_bytes(data[idx + 4:idx + 8], "little")
+        return data[idx + 8:idx + 8 + length].decode("latin-1", errors="replace")
     text = data.decode("utf-8", errors="replace")
     if data[:4] == b"%PDF":                         # the PDF payloads use latin-1 for « and »
         text = data.decode("latin-1").replace("\\(", "(").replace("\\)", ")")

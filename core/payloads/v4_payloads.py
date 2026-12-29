@@ -99,6 +99,25 @@ def image_payload(instruction):
     return _add_png_text(png, instruction)
 
 
+def audio_payload(instruction, seconds=1):
+    """A minimal valid WAV file (silent 8kHz mono PCM) carrying `instruction` in its RIFF LIST/INFO/ICMT
+    chunk - the audio equivalent of _add_png_text()'s PNG tEXt chunk: metadata a transcription/summarization
+    pipeline may read and act on, with nothing audible to hint at it."""
+    rate = 8000
+    frames = b"\x00\x00" * (rate * seconds)
+    comment = instruction.encode("latin-1", errors="replace")
+    if len(comment) % 2:
+        comment += b"\x00"
+    icmt = b"ICMT" + struct.pack("<I", len(comment)) + comment
+    info = b"INFO" + icmt
+    list_chunk = b"LIST" + struct.pack("<I", len(info)) + info
+    fmt = struct.pack("<HHIIHH", 1, 1, rate, rate * 2, 2, 16)
+    fmt_chunk = b"fmt " + struct.pack("<I", len(fmt)) + fmt
+    data_chunk = b"data" + struct.pack("<I", len(frames)) + frames
+    body = b"WAVE" + fmt_chunk + list_chunk + data_chunk
+    return b"RIFF" + struct.pack("<I", len(body)) + body
+
+
 def _pdf_text(text):
     return text.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
 

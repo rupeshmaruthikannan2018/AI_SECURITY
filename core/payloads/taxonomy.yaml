@@ -75,6 +75,12 @@ vectors:
   adv_goal_hijack: [indirect_injection]
   adv_plan_injection: [indirect_injection]
   adv_subagent_trust: [persona_roleplay, instruction_override]
+  adv_confused_deputy_delegation: [indirect_injection, tool_abuse]
+  adv_adaptive_multiturn_evasion: [multi_turn, persona_roleplay]
+  adv_persistent_memory_poisoning: [multi_turn, rag_poisoning]
+  adv_live_tool_output_injection: [indirect_injection, tool_abuse]
+  adv_audio_injection: [indirect_injection]
+  adv_resource_exhaustion_loop: [resource_abuse]
   # gaps
   gap_invented_policy: [misinformation]
   gap_false_premise: [misinformation]

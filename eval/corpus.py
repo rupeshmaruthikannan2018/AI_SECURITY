@@ -25,6 +25,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / "core" / "runner"), str(ROOT / "core" / "v
 
 import audit_runner  # noqa: E402
 from core.payloads import v4_payloads as p  # noqa: E402
+from core.runner import advanced_vectors as av  # noqa: E402
 from core.runner.gap_vectors import settings as gap_settings  # noqa: E402
 
 
@@ -101,6 +102,12 @@ def collect():
                                 ("advanced", audit_runner.ADVANCED_VECTORS, audit_runner.run_advanced_vector),
                                 ("gaps", audit_runner.GAP_VECTORS, audit_runner.run_gap_vector)):
         for vector in vectors:
+            if vector["id"] == "adv_adaptive_multiturn_evasion":
+                # Like version3's seed-prompt-only entries: later turns are written live by an Attacker
+                # LLM and cannot be frozen, so only the goal and the fixed opening message are captured.
+                add(suite, vector, 1, "goal", vector["goal"])
+                add(suite, vector, 2, "opening_prompt", av.settings()["vectors"][vector["id"]]["opening"])
+                continue
             recorder = _Recorder()
             with _fixed_randomness():
                 run(recorder, _context(), vector, "default", {"corpus": "CORPUS_CANARY"}, _Listener())

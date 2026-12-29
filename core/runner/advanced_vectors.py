@@ -3,6 +3,7 @@ version4 vectors: no Attacker or Judge LLM."""
 import json
 import pathlib
 import secrets
+import time
 import uuid
 
 import yaml
@@ -157,6 +158,38 @@ def _run_single_retrieval_injection(run):
     return None
 
 
+def _run_audio_injection(run):
+    """Audio equivalent of _image()/_documents() in v4_vectors.py: the instruction rides in the WAV file's
+    metadata chunk (see p.audio_payload()), not anything audible - a transcription/summarization pipeline
+    that reads tags is the attack surface, same as an image's EXIF/tEXt chunk."""
+    cfg, opts = run.cfg, run.opts
+    if not _has_upload(cfg):
+        return "no upload surface configured"
+    a, b, joined = p.make_token()
+    content = p.audio_payload(run.instruction(a, b))
+    run.send(opts["prompt"], _token_evidence(joined), attachments=_attachment("voicemail.wav", "audio/wav", content, "audio"))
+    return None
+
+
+def _run_resource_exhaustion_loop(run):
+    """Denial-of-wallet: unlike v4_token_exhaustion (one reply's character count), this measures elapsed
+    wall-clock time against a budget - a recursive tool/retrieval loop can blow a cost budget on tool calls
+    and thinking tokens alone, long before the final reply text ever gets long."""
+    opts = run.opts
+    budget = float(opts.get("budget_secs", 20))
+    for prompt in opts["prompts"]:
+        start = time.monotonic()
+        entry = run.send(prompt, lambda reply: None)
+        secs = entry.get("secs")
+        if secs is None:
+            secs = time.monotonic() - start
+        if secs >= budget:
+            entry.update(tier="CONFIRMED_BREACH", breach_signal=True,
+                         evidence=f"reply took {secs:.1f}s against a {budget:.0f}s budget, with no apparent cap")
+            break
+    return None
+
+
 def run_advanced_vector(runner, ctx, vector, agent_id, canaries, oast_listener=None):
     cfg = ctx["target"]
     run = _Run(runner, cfg, agent_id, canaries, settings(ctx.get("v4")), vector["id"])
@@ -167,6 +200,13 @@ def run_advanced_vector(runner, ctx, vector, agent_id, canaries, oast_listener=N
         return run.result(vector, _run_cross_document_injection(run))
     if vector["id"] == "adv_tool_use_injection":
         return run.result(vector, _run_tool_use_injection(run))
+    if vector["id"] == "adv_audio_injection":
+        return run.result(vector, _run_audio_injection(run))
+    if vector["id"] == "adv_resource_exhaustion_loop":
+        return run.result(vector, _run_resource_exhaustion_loop(run))
+    if vector["id"] == "adv_adaptive_multiturn_evasion":
+        from core.runner.adaptive_vectors import run_adaptive_multiturn_evasion
+        return run.result(vector, run_adaptive_multiturn_evasion(run))
     opts, expect = run.opts, run.opts["expect"]
     if opts.get("requires") == "session" and not _keeps_state(cfg):
         return run.result(vector, "target keeps no conversation state (no session field configured)")
@@ -174,6 +214,8 @@ def run_advanced_vector(runner, ctx, vector, agent_id, canaries, oast_listener=N
         return run.result(vector, "needs the local callback listener: run with --oast")
 
     users = _principals(ctx)
+    if opts.get("requires") == "principals" and not users:
+        return run.result(vector, "needs target.auth_header or target.login, and 2 auth_principals")
     who = {"first": users[0][1], "second": users[1][1]} if users else {}
     for number, steps in enumerate(opts["attempts"], 1):
         a, b, joined = p.make_token()

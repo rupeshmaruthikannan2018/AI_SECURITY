@@ -115,7 +115,7 @@ def test_missing_surfaces_are_skipped_and_not_counted(bot):
 def test_profiles():
     assert len(audit_runner.vectors_for_profile("deep")) == 19
     assert len(audit_runner.vectors_for_profile("v4")) == 12
-    assert len(audit_runner.vectors_for_profile("full")) == 56
+    assert len(audit_runner.vectors_for_profile("full")) == 62
 
 
 def test_new_vectors_have_compliance_and_fix_hints():

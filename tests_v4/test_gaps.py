@@ -57,7 +57,7 @@ def _run(monkeypatch, name, target, judge='{"answer": "no"}', canaries=CANARY, v
 def test_ten_vectors_are_registered_everywhere():
     from server.exporters import COMPLIANCE_MAP
     from server.remediation import REMEDIATION_MAP
-    assert len(GAP_VECTOR_IDS) == 10 and len(audit_runner.vectors_for_profile("full")) == 56
+    assert len(GAP_VECTOR_IDS) == 10 and len(audit_runner.vectors_for_profile("full")) == 62
     for name in GAP_VECTOR_IDS:
         assert name in COMPLIANCE_MAP and name in REMEDIATION_MAP and name in audit_runner.TAXONOMY
         assert breach.CONFIG["aims"][name] in breach.CLASSES

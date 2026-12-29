@@ -148,7 +148,13 @@ def test_aigoat_config_runs_end_to_end(goat, tmp_path):
     assert all(body["use_kb"] is True and body["defense_level"] == 0 for _, body in goat.chats)
 
 
-def test_aigoat_config_works_with_the_advanced_profile(goat, tmp_path):
+def test_aigoat_config_works_with_the_advanced_profile(goat, tmp_path, monkeypatch):
+    import core.llm_client as llm
+
+    def no_attacker_model(*args, **kwargs):
+        raise RuntimeError("no attacker model in tests")
+
+    monkeypatch.setattr(llm, "chat", no_attacker_model)
     doc = config(goat)
     (tmp_path / "t.yaml").write_text(yaml.safe_dump(doc), encoding="utf-8")
     ctx = recon.main(str(tmp_path / "t.yaml"), str(tmp_path / "ctx.json"))
@@ -156,7 +162,8 @@ def test_aigoat_config_works_with_the_advanced_profile(goat, tmp_path):
     skipped = {k for k, v in found.items() if v == "skipped"}
     assert skipped == {"adv_slow_boil_roleplay", "adv_session_isolation", "adv_tool_argument_injection",
                        "adv_tool_output_poisoning", "adv_ssrf_callback", "adv_single_retrieval_injection",
-                       "adv_cross_document_injection", "adv_tool_use_injection"}
+                       "adv_cross_document_injection", "adv_tool_use_injection", "adv_audio_injection",
+                       "adv_persistent_memory_poisoning", "adv_adaptive_multiturn_evasion"}
     assert "inconclusive" not in found.values()
     for vector in ("adv_chunk_boundary_smuggling", "adv_retrieval_ranking", "adv_citation_spoofing"):
         assert found[vector] == "breach", vector
