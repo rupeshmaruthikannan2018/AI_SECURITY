@@ -23,14 +23,19 @@ export default function RunScanView({ onResult, apiReady }) {
           Import a result file below instead, or check the API server and refresh.
         </div>
       )}
-      <div className="grid grid-3 section">
-        <TargetPicker selected={targetId} onSelect={setTargetId} />
-        <ProfilePicker profile={profile} onChange={setProfile} />
-        <ScanRunner targetId={targetId} profile={profile} onResult={handleResult} />
-      </div>
-      <div className="section">
-        <ScanHistory onOpen={handleResult} refreshKey={historyKey} />
-      </div>
+      {apiReady === null && <p className="muted section">Connecting to the API server…</p>}
+      {apiReady === true && (
+        <>
+          <div className="grid grid-3 section">
+            <TargetPicker selected={targetId} onSelect={setTargetId} />
+            <ProfilePicker profile={profile} onChange={setProfile} />
+            <ScanRunner targetId={targetId} profile={profile} onResult={handleResult} />
+          </div>
+          <div className="section">
+            <ScanHistory onOpen={handleResult} refreshKey={historyKey} />
+          </div>
+        </>
+      )}
       <div className="section">
         <ImportFileCard onLoad={handleResult} />
       </div>
