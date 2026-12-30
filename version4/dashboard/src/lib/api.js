@@ -89,6 +89,26 @@ export function getScan(scanId) {
   return request(`/api/v1/scans/${scanId}`);
 }
 
+const LOCAL_EMAIL = "local@dashboard.local";
+const LOCAL_PASSWORD = "local-dashboard-session-key";
+
+export async function ensureSession() {
+  if (getToken()) return true;
+  try {
+    const res = await login(LOCAL_EMAIL, LOCAL_PASSWORD);
+    setToken(res.token);
+    return true;
+  } catch {
+    try {
+      const res = await register(LOCAL_EMAIL, LOCAL_PASSWORD);
+      setToken(res.token);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+}
+
 function authHeaders() {
   const headers = {};
   const token = getToken();

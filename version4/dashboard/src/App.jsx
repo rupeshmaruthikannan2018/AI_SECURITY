@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import * as api from "./lib/api.js";
 import RunScanView from "./components/RunScanView.jsx";
 import StatTile from "./components/StatTile.jsx";
 import BarList from "./components/BarList.jsx";
@@ -31,9 +32,18 @@ export default function App() {
   const [scanId, setScanId] = useState(null);
   const [tab, setTab] = useState("Run scan");
   const [selected, setSelected] = useState(null);
+  const [apiReady, setApiReady] = useState(null);
   const [theme, setTheme] = useState(() =>
     document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light"
   );
+
+  // Silent local session: this dashboard has one user (whoever is running it), so instead of showing a
+  // sign-in form, it logs in (or registers, first run) its own fixed local account behind the scenes -
+  // the API server still requires a bearer token for every target/scan endpoint, this just gets one
+  // without asking.
+  useEffect(() => {
+    api.ensureSession().then(setApiReady);
+  }, []);
 
   function handleResult(json, label, id) {
     if (!Array.isArray(json?.vectors)) return;
@@ -97,7 +107,7 @@ export default function App() {
           ))}
         </div>
 
-        {tab === "Run scan" && <RunScanView onResult={handleResult} />}
+        {tab === "Run scan" && <RunScanView onResult={handleResult} apiReady={apiReady} />}
 
         {tab !== "Run scan" && !result && (
           <p className="empty">Run a scan or import a result file from the "Run scan" tab first.</p>
