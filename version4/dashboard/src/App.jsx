@@ -5,7 +5,7 @@ import StatTile from "./components/StatTile.jsx";
 import BarList from "./components/BarList.jsx";
 import Badge from "./components/Badge.jsx";
 import RadialGauge from "./components/RadialGauge.jsx";
-import { ShieldIcon, TargetIcon, ClockIcon, LayersIcon } from "./components/Icons.jsx";
+import { ShieldIcon, TargetIcon, ClockIcon, LayersIcon, PlayIcon, GaugeIcon } from "./components/Icons.jsx";
 import VectorTable from "./components/VectorTable.jsx";
 import TranscriptDrawer from "./components/TranscriptDrawer.jsx";
 import RunInfoCard from "./components/RunInfoCard.jsx";
@@ -24,7 +24,12 @@ import {
 } from "./lib/breach.js";
 import { secs, dateLabel } from "./lib/format.js";
 
-const TABS = ["Run scan", "Overview", "Vectors", "Run info"];
+const TABS = [
+  { name: "Run scan", icon: PlayIcon },
+  { name: "Overview", icon: GaugeIcon },
+  { name: "Vectors", icon: ShieldIcon },
+  { name: "Run info", icon: ClockIcon }
+];
 
 export default function App() {
   const [result, setResult] = useState(null);
@@ -74,40 +79,54 @@ export default function App() {
   const totalVectors = result?.vectors.length ?? 0;
 
   return (
-    <div className="app">
-      <div className="brand-strip" />
-      <div className="topbar">
-        <div className="topbar-left">
+    <div className="app app-shell">
+      <aside className="sidebar">
+        <div className="sidebar-brand">
           <div className="brand-mark">AI</div>
           <div>
-            <h1>{result ? result.run_info?.target_name ?? result.target_name ?? "Audit result" : "AI Security Audit Dashboard"}</h1>
-            <div className="sub">
-              {result
-                ? `${resultLabel} · ${dateLabel(result.run_info?.date_utc)} · profile ${result.profile ?? "—"}`
-                : "version4 · import a result.json written by audit_runner.py to explore it"}
-            </div>
+            <div className="sidebar-title">AI Security</div>
+            <div className="sidebar-sub">Audit Dashboard</div>
           </div>
         </div>
-        <div className="topbar-actions">
-          {result && (
-            <Badge color={verdictColor(result.verdict)} label={VERDICT_LABEL[result.verdict] ?? result.verdict} />
-          )}
-          <button className="btn" onClick={toggleTheme}>
-            {theme === "dark" ? "Light mode" : "Dark mode"}
-          </button>
-        </div>
-      </div>
-
-      <div className="container">
-        <div className="tabs">
-          {TABS.map((name) => (
-            <button key={name} className={`tab${tab === name ? " active" : ""}`} onClick={() => setTab(name)}>
-              {name}
+        <nav className="sidebar-nav">
+          {TABS.map(({ name, icon: Icon }) => (
+            <button
+              key={name}
+              className={`sidebar-link${tab === name ? " active" : ""}`}
+              onClick={() => setTab(name)}
+            >
+              <Icon width={16} height={16} />
+              <span>{name}</span>
             </button>
           ))}
+        </nav>
+        <button className="btn sidebar-theme" onClick={toggleTheme}>
+          {theme === "dark" ? "Light mode" : "Dark mode"}
+        </button>
+      </aside>
+
+      <div className="main-col">
+        <div className="brand-strip" />
+        <div className="topbar">
+          <div className="topbar-left">
+            <div>
+              <h1>{result ? result.run_info?.target_name ?? result.target_name ?? "Audit result" : "AI Security Audit Dashboard"}</h1>
+              <div className="sub">
+                {result
+                  ? `${resultLabel} · ${dateLabel(result.run_info?.date_utc)} · profile ${result.profile ?? "—"}`
+                  : "version4 · configure a target, run attack vectors, or import a result.json"}
+              </div>
+            </div>
+          </div>
+          <div className="topbar-actions">
+            {result && (
+              <Badge color={verdictColor(result.verdict)} label={VERDICT_LABEL[result.verdict] ?? result.verdict} />
+            )}
+          </div>
         </div>
 
-        {tab === "Run scan" && <RunScanView onResult={handleResult} apiReady={apiReady} />}
+        <div className="container">
+          {tab === "Run scan" && <RunScanView onResult={handleResult} apiReady={apiReady} />}
 
         {tab !== "Run scan" && !result && (
           <p className="empty">Run a scan or import a result file from the "Run scan" tab first.</p>
@@ -225,6 +244,7 @@ export default function App() {
             <BaselineCard baseline={result.baseline} />
           </div>
         )}
+        </div>
       </div>
 
       <TranscriptDrawer vector={selected} onClose={() => setSelected(null)} />
