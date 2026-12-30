@@ -28,8 +28,9 @@ export default function ExportBar({ scanId }) {
     return (
       <div className="card accent export-bar" style={{ "--accent": "#9c9c9c" }}>
         <p className="muted" style={{ margin: 0, fontSize: 13 }}>
-          HTML/Markdown export needs a scan run through the API (not an imported file) - run a scan from
-          the "Run scan" tab, or open one from Past scans, to enable it.
+          HTML/Markdown export needs a scan run through the API server, which this dashboard is not
+          currently wired to. Use <span className="mono">audit_runner.py --html-out</span> /{" "}
+          <span className="mono">--markdown-out</span> directly instead.
         </p>
       </div>
     );

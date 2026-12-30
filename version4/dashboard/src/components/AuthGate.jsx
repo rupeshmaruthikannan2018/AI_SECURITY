@@ -28,7 +28,7 @@ export default function AuthGate({ onAuthed }) {
   }
 
   return (
-    <div className="card accent" style={{ "--accent": "#257de0", maxWidth: 420, margin: "40px auto" }}>
+    <div className="card accent" style={{ "--accent": "#257de0", maxWidth: 420 }}>
       <div
         style={{
           width: 44,

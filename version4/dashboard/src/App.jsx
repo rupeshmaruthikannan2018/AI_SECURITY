@@ -1,5 +1,4 @@
 import { useMemo, useState } from "react";
-import * as api from "./lib/api.js";
 import RunScanView from "./components/RunScanView.jsx";
 import StatTile from "./components/StatTile.jsx";
 import BarList from "./components/BarList.jsx";
@@ -32,7 +31,6 @@ export default function App() {
   const [scanId, setScanId] = useState(null);
   const [tab, setTab] = useState("Run scan");
   const [selected, setSelected] = useState(null);
-  const [signedIn, setSignedIn] = useState(() => Boolean(api.getToken()));
   const [theme, setTheme] = useState(() =>
     document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light"
   );
@@ -49,11 +47,6 @@ export default function App() {
     const next = theme === "dark" ? "light" : "dark";
     document.documentElement.setAttribute("data-theme", next);
     setTheme(next);
-  }
-
-  function signOut() {
-    api.setToken(null);
-    setSignedIn(false);
   }
 
   const summary = useMemo(() => {
@@ -81,7 +74,7 @@ export default function App() {
             <div className="sub">
               {result
                 ? `${resultLabel} · ${dateLabel(result.run_info?.date_utc)} · profile ${result.profile ?? "—"}`
-                : "version4 · configure a target, run attack vectors, read the results"}
+                : "version4 · import a result.json written by audit_runner.py to explore it"}
             </div>
           </div>
         </div>
@@ -92,11 +85,6 @@ export default function App() {
           <button className="btn" onClick={toggleTheme}>
             {theme === "dark" ? "Light mode" : "Dark mode"}
           </button>
-          {signedIn && (
-            <button className="btn" onClick={signOut}>
-              Sign out
-            </button>
-          )}
         </div>
       </div>
 
