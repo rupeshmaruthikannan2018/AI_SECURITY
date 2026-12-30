@@ -13,9 +13,9 @@ export default function RunScanView({ onResult }) {
   const [profile, setProfile] = useState("v4");
   const [historyKey, setHistoryKey] = useState(0);
 
-  function handleResult(result, label) {
+  function handleResult(result, label, scanId) {
     setHistoryKey((k) => k + 1);
-    onResult(result, label);
+    onResult(result, label, scanId);
   }
 
   if (!authed) {

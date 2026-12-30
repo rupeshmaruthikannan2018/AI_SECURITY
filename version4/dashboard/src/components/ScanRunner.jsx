@@ -38,7 +38,7 @@ export default function ScanRunner({ targetId, profile, onResult }) {
           if (latest.status === "completed" || latest.status === "failed") {
             clearInterval(timer.current);
             clearInterval(clock.current);
-            if (latest.status === "completed") onResult(latest.result, `scan ${scan_id.slice(0, 8)}`);
+            if (latest.status === "completed") onResult(latest.result, `scan ${scan_id.slice(0, 8)}`, scan_id);
           }
         } catch (err) {
           clearInterval(timer.current);

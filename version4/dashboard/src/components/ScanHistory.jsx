@@ -16,7 +16,7 @@ export default function ScanHistory({ onOpen, refreshKey }) {
   async function open(id) {
     try {
       const full = await api.getScan(id);
-      onOpen(full.result, `scan ${id.slice(0, 8)}`);
+      onOpen(full.result, `scan ${id.slice(0, 8)}`, id);
     } catch (err) {
       setError(err.message);
     }

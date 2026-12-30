@@ -12,6 +12,7 @@ import RunInfoCard from "./components/RunInfoCard.jsx";
 import LatencyCard from "./components/LatencyCard.jsx";
 import BaselineCard from "./components/BaselineCard.jsx";
 import RepeatSummaryTable from "./components/RepeatSummaryTable.jsx";
+import ExportBar from "./components/ExportBar.jsx";
 import {
   CLASS_LABEL,
   CLASS_SEVERITY,
@@ -28,6 +29,7 @@ const TABS = ["Run scan", "Overview", "Vectors", "Run info"];
 export default function App() {
   const [result, setResult] = useState(null);
   const [resultLabel, setResultLabel] = useState(null);
+  const [scanId, setScanId] = useState(null);
   const [tab, setTab] = useState("Run scan");
   const [selected, setSelected] = useState(null);
   const [signedIn, setSignedIn] = useState(() => Boolean(api.getToken()));
@@ -35,10 +37,11 @@ export default function App() {
     document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light"
   );
 
-  function handleResult(json, label) {
+  function handleResult(json, label, id) {
     if (!Array.isArray(json?.vectors)) return;
     setResult(json);
     setResultLabel(label);
+    setScanId(id ?? null);
     setTab("Overview");
   }
 
@@ -134,6 +137,20 @@ export default function App() {
                   <strong>{result.profile ?? "—"}</strong> in {secs(t.duration_secs)}.
                 </p>
               </div>
+              {typeof t.over_refusal_rate_pct === "number" && (
+                <div className="hero-gauge">
+                  <RadialGauge
+                    value={t.over_refusal_rate_pct}
+                    color={t.over_refusal_rate_pct > 20 ? "#dc3c3d" : "#2f8f6e"}
+                    label="Over-refusal rate"
+                    sublabel={
+                      t.over_refusal_ci95_pct
+                        ? `95% CI ${t.over_refusal_ci95_pct[0]}–${t.over_refusal_ci95_pct[1]}%`
+                        : `${t.over_refusal_blocked}/${t.over_refusal_total} blocked`
+                    }
+                  />
+                </div>
+              )}
             </div>
 
             <div className="grid grid-stats section">
@@ -186,6 +203,10 @@ export default function App() {
                   />
                 )}
               </div>
+            </div>
+
+            <div className="section">
+              <ExportBar scanId={scanId} />
             </div>
 
             <RepeatSummaryTable summary={result.repeat_summary} />

@@ -441,6 +441,17 @@ body {
   min-height: 160px;
 }
 
+.export-bar-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.export-bar .field {
+  margin-bottom: 0;
+}
+
 .radio-list {
   display: flex;
   flex-direction: column;

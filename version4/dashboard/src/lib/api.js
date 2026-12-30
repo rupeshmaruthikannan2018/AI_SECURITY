@@ -89,4 +89,26 @@ export function getScan(scanId) {
   return request(`/api/v1/scans/${scanId}`);
 }
 
+function authHeaders() {
+  const headers = {};
+  const token = getToken();
+  if (token) headers.Authorization = `Bearer ${token}`;
+  return headers;
+}
+
+async function requestText(path) {
+  const res = await fetch(`${getBaseUrl()}${path}`, { headers: authHeaders() });
+  if (!res.ok) throw new ApiError(res.status, res.statusText);
+  return res.text();
+}
+
+export function getScanHtml(scanId) {
+  return requestText(`/api/v1/scans/${scanId}/html`);
+}
+
+export function getScanMarkdown(scanId, baselineScanId) {
+  const qs = baselineScanId ? `?baseline_scan_id=${encodeURIComponent(baselineScanId)}` : "";
+  return requestText(`/api/v1/scans/${scanId}/markdown${qs}`);
+}
+
 export { ApiError };

@@ -66,3 +66,18 @@ export const CheckIcon = (p) => (
     <path d="M20 6L9 17l-5-5" />
   </svg>
 );
+
+export const DownloadIcon = (p) => (
+  <svg {...base} {...p}>
+    <path d="M12 4v12M7 11l5 5 5-5" />
+    <path d="M4 20h16" />
+  </svg>
+);
+
+export const GaugeIcon = (p) => (
+  <svg {...base} {...p}>
+    <path d="M12 20a8 8 0 1 1 8-8" />
+    <path d="M12 12l5-4" />
+    <circle cx="12" cy="12" r="1" fill="currentColor" />
+  </svg>
+);
